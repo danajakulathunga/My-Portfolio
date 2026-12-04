@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Experience Section — Redesigned to match Home Page Navy / Orange / Blue UI
+   ========================================================================== */
+
+.experience-section {
+  position: relative;
+  background:
+    radial-gradient(ellipse 60% 55% at 86% 24%, rgba(249, 115, 22, 0.15) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 55% at 14% 78%, rgba(37, 99, 235, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #070b17 0%, #0b1328 50%, #060913 100%);
+}
+
+:root[data-theme="light"] .experience-section {
+  background:
+    radial-gradient(ellipse 60% 55% at 86% 24%, rgba(249, 115, 22, 0.08) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 55% at 14% 78%, rgba(37, 99, 235, 0.08) 0%, transparent 65%),
+    linear-gradient(180deg, #f8fafc 0%, #eff6ff 50%, #fff7ed 100%);
+}
+
+.experience-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgba(249, 115, 22, 0.25);
+  background: linear-gradient(
+    145deg,
+    rgba(13, 21, 42, 0.9) 0%,
+    rgba(7, 11, 22, 0.96) 100%
+  );
+  box-shadow:
+    0 24px 55px rgba(2, 6, 23, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: clamp(1.5rem, 3vw, 2.75rem);
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.experience-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #f97316, #fbbf24, #2563eb);
+}
+
+.experience-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(249, 115, 22, 0.5);
+  box-shadow:
+    0 28px 60px rgba(2, 6, 23, 0.68),
+    0 0 32px rgba(249, 115, 22, 0.12);
+}
+
+:root[data-theme="light"] .experience-card {
+  background: rgba(255, 255, 255, 0.97);
+  border-color: rgba(234, 88, 12, 0.24);
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+}
+
+.experience-card-glow {
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(249, 115, 22, 0.16) 0%,
+    rgba(37, 99, 235, 0.08) 45%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.experience-header-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-bottom: 1.6rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.experience-role-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.15rem;
+}
+
+.experience-company-icon {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f97316 0%, #2563eb 100%);
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.3);
+}
+
+.experience-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.24rem 0.72rem;
+  margin-bottom: 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+}
+
+:root[data-theme="light"] .experience-status-pill {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.experience-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+}
+
+.experience-role-title {
+  margin: 0;
+  font-size: clamp(1.3rem, 1.85vw, 1.75rem);
+  font-weight: 800;
+  color: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+
+.experience-company-name {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fb923c;
+}
+
+:root[data-theme="light"] .experience-company-name {
+  color: #ea580c;
+}
+
+.experience-duration-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(37, 99, 235, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.32);
+}
+
+:root[data-theme="light"] .experience-duration-pill {
+  color: #1e3a8a;
+  background: rgba(37, 99, 235, 0.08);
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+.experience-body-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding-top: 1.75rem;
+}
+
+.experience-sublabel {
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fb923c;
+}
+
+:root[data-theme="light"] .experience-sublabel {
+  color: #ea580c;
+}
+
+.experience-about-text {
+  margin: 0 0 1.65rem;
+  font-size: clamp(0.96rem, 1.05vw, 1.06rem);
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.experience-skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.experience-skill-pill {
+  padding: 0.42rem 0.92rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  background: rgba(249, 115, 22, 0.12);
+  border: 1px solid rgba(249, 115, 22, 0.32);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.experience-skill-pill:hover {
+  transform: translateY(-2px);
+  border-color: #fb923c;
+}
+
+:root[data-theme="light"] .experience-skill-pill {
+  color: #0f172a;
+  background: rgba(234, 88, 12, 0.08);
+  border-color: rgba(234, 88, 12, 0.25);
+}
+
+.experience-resp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.experience-resp-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: rgba(6, 10, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+:root[data-theme="light"] .experience-resp-item {
+  background: rgba(248, 250, 252, 0.92);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.experience-resp-icon {
+  flex-shrink: 0;
+  margin-top: 0.22rem;
+  font-size: 0.95rem;
+  color: #3b82f6;
+}
+
+@media (max-width: 880px) {
+  .experience-body-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .experience-role-group {
+    flex-direction: column;
+  }
+
+  .experience-duration-pill {
+    width: 100%;
+    justify-content: center;
+  }
+}

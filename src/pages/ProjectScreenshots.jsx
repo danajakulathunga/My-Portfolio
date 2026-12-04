@@ -1,134 +1,222 @@
-import { useParams, useNavigate } from 'react-router-dom'
-import { useMemo, useState, useEffect, useRef } from 'react'
-import { projectsData } from '../data/projectsData'
-import '../styles/project-screenshots.css'
+import { useParams, useNavigate } from "react-router-dom";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { projectsData } from "../data/projectsData";
+import "../styles/project-screenshots.css";
 
 function ProjectScreenshots() {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const projectId = Number(id)
-  const touchStartX = useRef(0)
-  const touchEndX = useRef(0)
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const projectId = Number(id);
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
 
-  const project = useMemo(() => projectsData.find(p => p.id === projectId), [projectId])
-  const images = project?.screenshots?.length ? project.screenshots : (project ? [project.image] : [])
+  const project = useMemo(
+    () => projectsData.find((p) => p.id === projectId),
+    [projectId],
+  );
+  const images = useMemo(() => {
+    if (!project) return [];
+    return project.screenshots?.length ? project.screenshots : [project.image];
+  }, [project]);
 
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(0);
 
-  // Lock body scroll when viewer opens
   useEffect(() => {
-    const scrollY = window.scrollY
-    document.body.style.position = 'fixed'
-    document.body.style.top = `-${scrollY}px`
-    document.body.style.width = '100%'
-
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
     return () => {
-      document.body.style.position = ''
-      document.body.style.top = ''
-      document.body.style.width = ''
-      window.scrollTo(0, scrollY)
-    }
-  }, [])
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, []);
 
-  // Keyboard navigation
+  const next = useCallback(() => {
+    if (!images.length) return;
+    setIndex((i) => (i + 1) % images.length);
+  }, [images.length]);
+
+  const prev = useCallback(() => {
+    if (!images.length) return;
+    setIndex((i) => (i - 1 + images.length) % images.length);
+  }, [images.length]);
+
+  const handleClose = useCallback(() => {
+    const targetId = project ? `project-card-${project.id}` : "projects";
+    navigate("/", { state: { scrollTo: targetId, instant: true } });
+  }, [navigate, project]);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'ArrowRight') next()
-      else if (e.key === 'ArrowLeft') prev()
-      else if (e.key === 'Escape') handleClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [index, images.length])
+      if (e.key === "ArrowRight") next();
+      else if (e.key === "ArrowLeft") prev();
+      else if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [next, prev, handleClose]);
 
-  // Touch/swipe support
   const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX
-  }
+    touchStartX.current = e.touches[0].clientX;
+  };
 
   const handleTouchMove = (e) => {
-    touchEndX.current = e.touches[0].clientX
-  }
+    touchEndX.current = e.touches[0].clientX;
+  };
 
   const handleTouchEnd = () => {
-    const diff = touchStartX.current - touchEndX.current
+    const diff = touchStartX.current - touchEndX.current;
     if (Math.abs(diff) > 50) {
-      if (diff > 0) next()
-      else prev()
+      if (diff > 0) next();
+      else prev();
     }
-  }
-
-  const next = () => setIndex(i => (i + 1) % images.length)
-  const prev = () => setIndex(i => (i - 1 + images.length) % images.length)
-
-  const handleClose = () => {
-    navigate('/', { state: { scrollTo: 'projects' } })
-  }
+  };
 
   if (!project) {
     return (
-      <div className="viewer-backdrop">
-        <div className="viewer-box">
-          <div className="viewer-header">
+      <div className="viewer-backdrop" role="dialog" aria-label="Not found">
+        <div className="viewer-box viewer-box--empty">
+          <div className="viewer-sidebar-top">
             <h2 className="viewer-title">Project not found</h2>
-            <button className="viewer-close" onClick={() => navigate('/')}>Close</button>
+            <button
+              type="button"
+              className="viewer-close"
+              onClick={handleClose}
+              aria-label="Close viewer"
+            >
+              ✕
+            </button>
           </div>
-          <p className="viewer-message">We couldn't locate that project. Return to projects.</p>
+          <p className="viewer-message">
+            We couldn&apos;t locate that project. Return to projects.
+          </p>
           <div className="viewer-actions">
-            <button className="viewer-primary" onClick={() => navigate('/#projects')}>Go to Projects</button>
+            <button
+              type="button"
+              className="viewer-primary"
+              onClick={handleClose}
+            >
+              Back to Projects
+            </button>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
-  return (
-    <div className="viewer-backdrop" role="dialog" aria-label={`${project.title} screenshots`}>
-      <div className="viewer-box">
-        <div className="viewer-header">
-          <h2 className="viewer-title">{project.title} — Screenshots</h2>
-          <button className="viewer-close" onClick={handleClose} aria-label="Close viewer">✕</button>
-        </div>
+  const progressPercent =
+    images.length > 0 ? ((index + 1) / images.length) * 100 : 100;
 
+  return (
+    <div
+      className="viewer-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.title} screenshots`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div className="viewer-box">
+        {/* Left Studio Stage */}
         <div
-          className="viewer-content"
+          className="viewer-stage"
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
+          <div className="viewer-stage-glow" aria-hidden="true" />
+
           {images.length > 1 && (
-            <button className="nav-btn nav-prev" onClick={prev} aria-label="Previous image">‹</button>
+            <button
+              type="button"
+              className="nav-btn nav-prev"
+              onClick={prev}
+              aria-label="Previous screenshot"
+            >
+              ‹
+            </button>
           )}
+
           <div className="image-frame">
-            <img src={images[index]} alt={`${project.title} screenshot ${index + 1}`} />
+            <img
+              src={images[index]}
+              alt={`${project.title} screenshot ${index + 1}`}
+              className="no-fullpage"
+            />
           </div>
+
           {images.length > 1 && (
-            <button className="nav-btn nav-next" onClick={next} aria-label="Next image">›</button>
+            <button
+              type="button"
+              className="nav-btn nav-next"
+              onClick={next}
+              aria-label="Next screenshot"
+            >
+              ›
+            </button>
           )}
         </div>
 
-        {images.length > 1 && (
-          <div className="viewer-footer">
-            <div className="viewer-info">
-              <span>{index + 1} / {images.length}</span>
+        {/* Right Inspector Sidebar */}
+        <aside className="viewer-sidebar">
+          <div className="viewer-sidebar-top">
+            <span className="viewer-category-pill">{project.category}</span>
+            <button
+              type="button"
+              className="viewer-close"
+              onClick={handleClose}
+              aria-label="Close viewer"
+              title="Close (Esc)"
+            >
+              ✕
+            </button>
+          </div>
+
+          <h2 className="viewer-title">{project.title}</h2>
+          <p className="viewer-desc">{project.description}</p>
+
+          <div className="viewer-progress-block">
+            <div className="viewer-progress-row">
+              <span>Preview Gallery</span>
+              <strong>
+                {index + 1} / {images.length}
+              </strong>
             </div>
-            <div className="thumbnail-strip">
+            <div className="viewer-progress-track">
+              <div
+                className="viewer-progress-fill"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {images.length > 1 && (
+            <div className="thumbnail-grid">
               {images.map((img, i) => (
                 <button
                   key={i}
-                  className={`thumbnail ${i === index ? 'active' : ''}`}
+                  type="button"
+                  className={`thumbnail ${i === index ? "active" : ""}`}
                   onClick={() => setIndex(i)}
-                  aria-label={`Go to image ${i + 1}`}
+                  aria-label={`View screenshot ${i + 1}`}
                 >
-                  <img src={img} alt={`Thumbnail ${i + 1}`} />
+                  <img
+                    src={img}
+                    alt={`Thumbnail ${i + 1}`}
+                    className="no-fullpage"
+                  />
+                  <span className="thumbnail-num">{i + 1}</span>
                 </button>
               ))}
             </div>
+          )}
+
+          <div className="viewer-sidebar-footer">
+            <span>Use ← / → arrows · Press Esc to close</span>
           </div>
-        )}
+        </aside>
       </div>
     </div>
-  )
+  );
 }
 
-export default ProjectScreenshots
+export default ProjectScreenshots;

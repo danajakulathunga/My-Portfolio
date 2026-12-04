@@ -42,16 +42,37 @@ function ImageFullpageViewer() {
     }
   }
 
-  // Close on Escape key
+  // Close on Escape key and prevent background page scrolling with keys/wheel while open
   useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape' && image) {
-        closeImage()
+    if (!image) return undefined;
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeImage();
+      } else if (
+        ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", " "].includes(
+          e.key,
+        )
+      ) {
+        e.preventDefault();
       }
-    }
-    window.addEventListener('keydown', handleEscape)
-    return () => window.removeEventListener('keydown', handleEscape)
-  }, [image, closeImage])
+    };
+
+    const preventBgScroll = (e) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("wheel", preventBgScroll, { passive: false });
+    window.addEventListener("touchmove", preventBgScroll, { passive: false });
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("wheel", preventBgScroll);
+      window.removeEventListener("touchmove", preventBgScroll);
+    };
+  }, [image, closeImage]);
 
   if (!image) return null
 
