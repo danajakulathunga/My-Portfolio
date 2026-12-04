@@ -570,7 +570,6 @@ function Projects() {
     >
       <div className="container">
         <div className="section-header">
-          <span className="section-eyebrow-pill">Selected Work</span>
           <h2 className="section-title">
             Featured <span className="section-title-accent">Projects</span>
           </h2>

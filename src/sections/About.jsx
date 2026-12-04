@@ -103,7 +103,6 @@ function About() {
     >
       <div className="container profile-container">
         <div className="section-header">
-          <span className="section-eyebrow-pill">Who I Am</span>
           <h2 className="section-title">
             My <span className="section-title-accent">Profile</span>
           </h2>

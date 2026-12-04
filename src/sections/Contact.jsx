@@ -1,94 +1,171 @@
-import { useState } from 'react'
-import emailjs from 'emailjs-com'
-import { useSectionAnimation } from '../hooks/useSectionAnimation'
-
+import { useState } from "react";
+import emailjs from "emailjs-com";
+import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaCode } from "react-icons/fa";
+import { useSectionAnimation } from "../hooks/useSectionAnimation";
 
 function Contact() {
-  const { ref: sectionRef, animateClass } = useSectionAnimation({ threshold: 0.15, rootMargin: '0px' })
+  const { ref: sectionRef, animateClass } = useSectionAnimation({
+    threshold: 0.15,
+    rootMargin: "0px",
+  });
   const [form, setForm] = useState({
-    name: '',
-    email: '',
-    message: '',
-  })
-  const [errors, setErrors] = useState({})
-  const [submitted, setSubmitted] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState('')
+    name: "",
+    email: "",
+    message: "",
+  });
+  const [errors, setErrors] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   const validate = () => {
-    const newErrors = {}
-    if (!form.name.trim()) newErrors.name = 'Name is required.'
+    const newErrors = {};
+    if (!form.name.trim()) newErrors.name = "Name is required.";
     if (!form.email.trim()) {
-      newErrors.email = 'Email is required.'
+      newErrors.email = "Email is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      newErrors.email = 'Enter a valid email address.'
+      newErrors.email = "Enter a valid email address.";
     }
-    if (!form.message.trim()) newErrors.message = 'Message is required.'
-    return newErrors
-  }
+    if (!form.message.trim()) newErrors.message = "Message is required.";
+    return newErrors;
+  };
 
   const handleChange = (e) => {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
-    setErrors((prev) => ({ ...prev, [name]: '' }))
-    setSubmitted(false)
-    setSendError('')
-  }
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: "" }));
+    setSubmitted(false);
+    setSendError("");
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    const validationErrors = validate()
+    e.preventDefault();
+    const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors)
-      return
+      setErrors(validationErrors);
+      return;
     }
-    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
-    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
-    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
     if (!serviceId || !templateId || !publicKey) {
-      setSendError('Email is not configured. Please set VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and VITE_EMAILJS_PUBLIC_KEY.')
-      return
+      setSendError(
+        "Email is not configured. Please set VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and VITE_EMAILJS_PUBLIC_KEY.",
+      );
+      return;
     }
 
-    setSending(true)
-    setSendError('')
+    setSending(true);
+    setSendError("");
 
     try {
-      await emailjs.send(serviceId, templateId, {
-        from_name: form.name,
-        reply_to: form.email,
-        to_email: 'danajakulathunga3@gmail.com',
-        message: form.message,
-      }, publicKey)
+      await emailjs.send(
+        serviceId,
+        templateId,
+        {
+          from_name: form.name,
+          reply_to: form.email,
+          to_email: "danajakulathunga3@gmail.com",
+          message: form.message,
+        },
+        publicKey,
+      );
 
-      setSubmitted(true)
-      setForm({ name: '', email: '', message: '' })
+      setSubmitted(true);
+      setForm({ name: "", email: "", message: "" });
     } catch (err) {
-      const detail = err?.text || err?.message || 'Unknown error'
-      setSendError('Unable to send right now. Please verify your EmailJS service/template/public key and template fields (from_name, reply_to, to_email, message).')
-      console.error('Email send error', detail)
+      const detail = err?.text || err?.message || "Unknown error";
+      setSendError(
+        "Unable to send right now. Please verify your EmailJS service/template/public key and template fields (from_name, reply_to, to_email, message).",
+      );
+      console.error("Email send error", detail);
     } finally {
-      setSending(false)
+      setSending(false);
     }
-  }
+  };
 
   return (
-    <>
-      <section
-        id="contact"
-        ref={sectionRef}
-        className={`section contact-section ${animateClass}`}
-      >
-        <div className="container contact-container">
-          <div className="section-header">
-            <h2 className="section-title">Start a Conversation</h2>
-            <p className="section-subtitle">
-              Have a project in mind or just want to say hello? Send a message
-              using the form below.
-            </p>
-          </div>
+    <section
+      id="contact"
+      ref={sectionRef}
+      className={`section contact-section ${animateClass}`}
+    >
+      <div className="container contact-container">
+        <div className="section-header">
+          <h2 className="section-title">
+            Start a <span className="section-title-accent">Conversation</span>
+          </h2>
+          <p className="section-subtitle">
+            Have a project in mind or just want to say hello? Send a message
+            using the form below.
+          </p>
+        </div>
 
+        <div className="contact-shell">
+          {/* Left Studio Info Panel */}
+          <aside className="contact-info-panel">
+            <div className="contact-info-glow" aria-hidden="true" />
+            <span className="contact-availability">
+              <span className="contact-availability-dot" aria-hidden="true" />
+              Available for Projects &amp; Internships
+            </span>
+
+            <h3 className="contact-info-heading">
+              Let&apos;s build something impactful together.
+            </h3>
+            <p className="contact-info-copy">
+              Whether you need a custom full-stack web application, mobile app,
+              or clean UI/UX design, feel free to reach out directly.
+            </p>
+
+            <div className="contact-detail-list">
+              <a
+                href="mailto:danajakulathunga3@gmail.com"
+                className="contact-detail-item"
+              >
+                <span className="contact-detail-icon" aria-hidden="true">
+                  <FaEnvelope />
+                </span>
+                <div>
+                  <span className="contact-detail-label">Direct Email</span>
+                  <span className="contact-detail-value">
+                    danajakulathunga3@gmail.com
+                  </span>
+                </div>
+              </a>
+
+              <div className="contact-detail-item">
+                <span
+                  className="contact-detail-icon contact-detail-icon--blue"
+                  aria-hidden="true"
+                >
+                  <FaMapMarkerAlt />
+                </span>
+                <div>
+                  <span className="contact-detail-label">Location</span>
+                  <span className="contact-detail-value">Sri Lanka</span>
+                </div>
+              </div>
+
+              <div className="contact-detail-item">
+                <span
+                  className="contact-detail-icon contact-detail-icon--gold"
+                  aria-hidden="true"
+                >
+                  <FaCode />
+                </span>
+                <div>
+                  <span className="contact-detail-label">Specialties</span>
+                  <span className="contact-detail-value">
+                    MERN · Next.js · Flutter · UI/UX
+                  </span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Interactive Form Panel */}
           <form className="contact-form" onSubmit={handleSubmit} noValidate>
             <div className="form-field">
               <label htmlFor="name">Name</label>
@@ -116,7 +193,7 @@ function Contact() {
               {errors.email && <p className="field-error">{errors.email}</p>}
             </div>
 
-            <div className="form-field">
+            <div className="form-field form-field--full">
               <label htmlFor="message">Message</label>
               <textarea
                 id="message"
@@ -131,21 +208,30 @@ function Contact() {
               )}
             </div>
 
-            <button type="submit" className="btn btn-primary">
-              {sending ? 'Sending...' : 'Send Message'}
-            </button>
+            <div className="contact-form-footer">
+              <button
+                type="submit"
+                className="btn btn-primary contact-submit-btn"
+                disabled={sending}
+              >
+                <FaPaperPlane aria-hidden="true" />
+                <span>{sending ? "Sending..." : "Send Message"}</span>
+              </button>
+            </div>
 
-            {sendError && <p className="field-error">{sendError}</p>}
+            {sendError && (
+              <p className="field-error contact-feedback">{sendError}</p>
+            )}
             {submitted && !sendError && (
-              <p className="form-success">Message sent! I will get back to you soon.</p>
+              <p className="form-success contact-feedback">
+                Message sent! I will get back to you soon.
+              </p>
             )}
           </form>
         </div>
-      </section>
-    </>
-  )
+      </div>
+    </section>
+  );
 }
 
-export default Contact
-
-
+export default Contact;
