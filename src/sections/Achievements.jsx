@@ -40,7 +40,6 @@ function Achievements() {
     >
       <div className="container qualifications-container">
         <div className="section-header">
-          <span className="section-eyebrow-pill">Academic &amp; Credentials</span>
           <h2 className="section-title">
             <span className="section-title-accent">Qualifications</span>
           </h2>
@@ -93,7 +92,33 @@ function Achievements() {
               <article key={cert.id} className="certification-card">
                 <div className="certification-media">
                   <span className="certification-seal" aria-hidden="true">
-                    {String(idx + 1).padStart(2, "0")}
+                    <svg
+                      className="certification-seal-svg"
+                      viewBox="0 0 100 100"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <defs>
+                        <linearGradient
+                          id={`certSealGrad-${cert.id}`}
+                          x1="0%"
+                          y1="0%"
+                          x2="100%"
+                          y2="100%"
+                        >
+                          <stop offset="0%" stopColor="#fbbf24" />
+                          <stop offset="100%" stopColor="#f97316" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M 45.21 9.13 Q 50 4 54.79 9.13 Q 59.58 14.26 66.29 12.21 Q 73 10.16 74.58 17 Q 76.16 23.84 83 25.42 Q 89.84 27 87.79 33.71 Q 85.74 40.42 90.87 45.21 Q 96 50 90.87 54.79 Q 85.74 59.58 87.79 66.29 Q 89.84 73 83 74.58 Q 76.16 76.16 74.58 83 Q 73 89.84 66.29 87.79 Q 59.58 85.74 54.79 90.87 Q 50 96 45.21 90.87 Q 40.42 85.74 33.71 87.79 Q 27 89.84 25.42 83 Q 23.84 76.16 17 74.58 Q 10.16 73 12.21 66.29 Q 14.26 59.58 9.13 54.79 Q 4 50 9.13 45.21 Q 14.26 40.42 12.21 33.71 Q 10.16 27 17 25.42 Q 23.84 23.84 25.42 17 Q 27 10.16 33.71 12.21 Q 40.42 14.26 45.21 9.13 Z"
+                        fill={`url(#certSealGrad-${cert.id})`}
+                        stroke="rgba(255, 247, 237, 0.78)"
+                        strokeWidth="3"
+                      />
+                    </svg>
+                    <span className="certification-seal-num">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
                   </span>
                   <span className="certification-badge" aria-hidden="true">
                     Verified

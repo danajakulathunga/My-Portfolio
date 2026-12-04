@@ -32,7 +32,6 @@ function Experience() {
     >
       <div className="container experience-container">
         <div className="section-header">
-          <span className="section-eyebrow-pill">Career Journey</span>
           <h2 className="section-title">
             Work <span className="section-title-accent">Experience</span>
           </h2>
