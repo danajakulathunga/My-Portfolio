@@ -1,40 +1,114 @@
-.contact-container {
-  max-width: 900px;
+/* ==========================================================================
+   Contact Section — Unique 2-Column Architectural Glass Form (UI only)
+   Contact.jsx fields, labels, validation, and EmailJS logic remain untouched
+   ========================================================================== */
+
+.contact-section {
+  position: relative;
+  background:
+    radial-gradient(ellipse 65% 55% at 18% 30%, rgba(37, 99, 235, 0.15) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 55% at 84% 75%, rgba(249, 115, 22, 0.15) 0%, transparent 64%),
+    linear-gradient(180deg, #060913 0%, #0b1328 52%, #050811 100%);
+}
+
+:root[data-theme="light"] .contact-section {
+  background:
+    radial-gradient(ellipse 65% 55% at 18% 30%, rgba(37, 99, 235, 0.08) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 55% at 84% 75%, rgba(249, 115, 22, 0.08) 0%, transparent 64%),
+    linear-gradient(180deg, #f8fafc 0%, #eff6ff 52%, #fff7ed 100%);
+}
+
+.contact-section .contact-container {
+  max-width: 960px;
 }
 
 .contact-form {
-  margin-top: 2.2rem;
-  padding: 1.6rem 1.5rem 1.7rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-subtle);
+  position: relative;
+  margin-top: 2rem;
+  padding: clamp(1.75rem, 3.2vw, 2.75rem);
+  border-radius: 26px;
+  border: 1px solid rgba(249, 115, 22, 0.25);
   background:
-    radial-gradient(circle at 0 0, var(--accent-soft), transparent 55%),
-    var(--card-bg);
-  box-shadow: var(--shadow-soft);
+    radial-gradient(circle at 95% 8%, rgba(249, 115, 22, 0.12), transparent 42%),
+    radial-gradient(circle at 5% 92%, rgba(37, 99, 235, 0.14), transparent 42%),
+    linear-gradient(145deg, rgba(13, 21, 42, 0.92) 0%, rgba(6, 10, 20, 0.97) 100%);
+  box-shadow:
+    0 28px 65px rgba(2, 6, 23, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   display: grid;
-  gap: 1.1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem 1.5rem;
+  overflow: hidden;
+}
+
+.contact-form::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #f97316, #fbbf24, #2563eb);
+}
+
+:root[data-theme="light"] .contact-form {
+  background:
+    radial-gradient(circle at 95% 8%, rgba(249, 115, 22, 0.08), transparent 42%),
+    radial-gradient(circle at 5% 92%, rgba(37, 99, 235, 0.08), transparent 42%),
+    rgba(255, 255, 255, 0.98);
+  border-color: rgba(234, 88, 12, 0.24);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
 }
 
 .form-field {
-  display: grid;
-  gap: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Message field (3rd field) spans both columns */
+.form-field:nth-of-type(3) {
+  grid-column: 1 / -1;
 }
 
 .form-field label {
-  font-size: 0.9rem;
-  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fb923c;
+}
+
+:root[data-theme="light"] .form-field label {
+  color: #ea580c;
 }
 
 .form-field input,
 .form-field textarea {
-  border-radius: 0.9rem;
-  border: 1px solid var(--border-subtle);
-  background: var(--input-bg);
-  color: var(--text);
-  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 2px solid rgba(249, 115, 22, 0.3);
+  background: rgba(5, 8, 17, 0.72);
+  color: var(--text-heading);
+  padding: 0.9rem 1.05rem;
   font: inherit;
+  font-size: 0.96rem;
   resize: vertical;
   min-height: 0;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease;
+}
+
+:root[data-theme="light"] .form-field input,
+:root[data-theme="light"] .form-field textarea {
+  background: rgba(248, 250, 252, 0.95);
+  border-color: rgba(15, 23, 42, 0.12);
+  border-bottom: 2px solid rgba(234, 88, 12, 0.35);
+  color: #0f172a;
 }
 
 .form-field input::placeholder,
@@ -45,64 +119,67 @@
 .form-field input:focus,
 .form-field textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: #f97316;
+  border-bottom-color: #2563eb;
+  background: rgba(8, 13, 28, 0.92);
+  box-shadow: 0 10px 26px rgba(249, 115, 22, 0.16);
+}
+
+:root[data-theme="light"] .form-field input:focus,
+:root[data-theme="light"] .form-field textarea:focus {
+  background: #ffffff;
+}
+
+.contact-form .btn-primary {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: 0.25rem;
+  padding: 0.85rem 2.25rem;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 45%, #2563eb 100%);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  box-shadow: 0 12px 28px rgba(249, 115, 22, 0.3);
+  transition:
+    transform 0.2s ease,
+    background-position 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.contact-form .btn-primary:hover {
+  transform: translateY(-2px);
+  background-position: 100% 50%;
+  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.35);
 }
 
 .field-error {
   margin: 0;
   font-size: 0.82rem;
+  font-weight: 500;
   color: var(--error);
 }
 
 .form-success {
-  margin: 0.35rem 0 0;
-  font-size: 0.86rem;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
   color: var(--success);
 }
 
-.whatsapp-fab {
-  position: fixed;
-  right: 1.4rem;
-  bottom: 5.5rem;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #25d366;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-  transition: transform 0.18s ease, background-color 0.18s ease;
-  z-index: 120;
-}
-
-.whatsapp-fab:hover {
-  background: #1da851;
-  transform: translateY(-2px) scale(1.04);
-}
-
-.whatsapp-fab:active {
-  transform: translateY(0) scale(0.98);
-}
-
-.whatsapp-fab svg {
-  width: 26px;
-  height: 26px;
-}
-
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .contact-form {
-    padding-inline: 1.2rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.4rem 1.2rem;
+    border-radius: 20px;
   }
 
-  .whatsapp-fab {
-    right: 1rem;
-    bottom: 4.5rem;
-    width: 52px;
-    height: 52px;
+  .contact-form .btn-primary {
+    width: 100%;
+    justify-self: stretch;
   }
 }
-
-

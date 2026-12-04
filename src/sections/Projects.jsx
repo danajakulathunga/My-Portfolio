@@ -570,7 +570,14 @@ function Projects() {
     >
       <div className="container">
         <div className="section-header">
-          <h2 className="section-title">Projects</h2>
+          <span className="section-eyebrow-pill">Selected Work</span>
+          <h2 className="section-title">
+            Featured <span className="section-title-accent">Projects</span>
+          </h2>
+          <p className="section-subtitle">
+            Full-stack web platforms, mobile applications, and UI/UX case
+            studies built with modern technologies.
+          </p>
         </div>
 
         <div className="projects-filter">
@@ -611,20 +618,36 @@ function Projects() {
         </div>
 
         <div className="projects-grid">
-          {filteredProjects.map((project) => (
-            <article key={project.id} className="project-card">
-              {project.id === 7 ? (
-                <VideoPreview videoSrc={M3Video} poster={project.image} />
-              ) : (
-                <img
-                  src={project.image}
-                  alt={project.title}
-                  className="project-image"
-                  loading="lazy"
-                  decoding="async"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
-                />
-              )}
+          {filteredProjects.map((project, idx) => (
+            <article
+              key={project.id}
+              id={`project-card-${project.id}`}
+              className="project-card"
+            >
+              <div className="project-media">
+                <div className="project-media-top">
+                  <span className="project-index-badge">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="project-category-badge">
+                    {project.category}
+                  </span>
+                </div>
+                <div className="project-media-frame">
+                  {project.id === 7 ? (
+                    <VideoPreview videoSrc={M3Video} poster={project.image} />
+                  ) : (
+                    <img
+                      src={project.image}
+                      alt={project.title}
+                      className="project-image"
+                      loading="lazy"
+                      decoding="async"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1100px) 90vw, 420px"
+                    />
+                  )}
+                </div>
+              </div>
               <div className="project-body">
                 <h3 className="project-title">{project.title}</h3>
                 <p className="project-description">{project.description}</p>
