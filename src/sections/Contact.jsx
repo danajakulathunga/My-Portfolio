@@ -1,5 +1,5 @@
 import { useState } from "react";
-import emailjs from "emailjs-com";
+import emailjs from "@emailjs/browser";
 import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaCode } from "react-icons/fa";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 
@@ -105,12 +105,6 @@ function Contact() {
         <div className="contact-shell">
           {/* Left Studio Info Panel */}
           <aside className="contact-info-panel">
-            <div className="contact-info-glow" aria-hidden="true" />
-            <span className="contact-availability">
-              <span className="contact-availability-dot" aria-hidden="true" />
-              Available for Projects &amp; Internships
-            </span>
-
             <h3 className="contact-info-heading">
               Let&apos;s build something impactful together.
             </h3>
