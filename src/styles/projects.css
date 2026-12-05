@@ -335,6 +335,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  text-align: center;
 }
 
 .project-title {
@@ -363,6 +364,10 @@
   padding: 0.2rem 0 0.1rem;
   margin: 0;
   list-style: none;
+}
+
+.project-card .project-tech {
+  justify-content: center;
 }
 
 .project-tech li {
