@@ -5,16 +5,14 @@
 .experience-section {
   position: relative;
   background:
-    radial-gradient(ellipse 60% 55% at 86% 24%, rgba(249, 115, 22, 0.15) 0%, transparent 64%),
-    radial-gradient(ellipse 65% 55% at 14% 78%, rgba(37, 99, 235, 0.14) 0%, transparent 65%),
-    linear-gradient(180deg, #070b17 0%, #0b1328 50%, #060913 100%);
+    radial-gradient(ellipse 60% 55% at 86% 24%, rgba(249, 115, 22, 0.09) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 55% at 14% 78%, rgba(37, 99, 235, 0.09) 0%, transparent 65%);
 }
 
 :root[data-theme="light"] .experience-section {
   background:
-    radial-gradient(ellipse 60% 55% at 86% 24%, rgba(249, 115, 22, 0.08) 0%, transparent 64%),
-    radial-gradient(ellipse 65% 55% at 14% 78%, rgba(37, 99, 235, 0.08) 0%, transparent 65%),
-    linear-gradient(180deg, #f8fafc 0%, #eff6ff 50%, #fff7ed 100%);
+    radial-gradient(ellipse 60% 55% at 86% 24%, rgba(249, 115, 22, 0.06) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 55% at 14% 78%, rgba(37, 99, 235, 0.06) 0%, transparent 65%);
 }
 
 .experience-card {

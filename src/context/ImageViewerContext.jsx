@@ -17,7 +17,7 @@ export function ImageViewerProvider({ children }) {
   }, []);
 
   const closeImage = useCallback(() => {
-    const { element, scrollY } = lastTriggerRef.current;
+    const { scrollY } = lastTriggerRef.current;
     setImage(null);
     setZoom(1);
 
@@ -27,9 +27,6 @@ export function ImageViewerProvider({ children }) {
       const prevBehavior = root.style.scrollBehavior;
       root.style.scrollBehavior = "auto";
       window.scrollTo(0, scrollY);
-      if (element && document.contains(element)) {
-        element.scrollIntoView({ block: "nearest", behavior: "auto" });
-      }
       root.style.scrollBehavior = prevBehavior;
     });
   }, []);

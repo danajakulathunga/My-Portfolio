@@ -7,8 +7,8 @@ import "./styles/achievements.css";
 import "./styles/experience.css";
 import "./styles/projects.css";
 import "./styles/contact.css";
-import "./styles/lightbox.css";
 import "./styles/custom-cursor.css";
+import "./styles/flow-background.css";
 
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -16,8 +16,8 @@ import { ImageViewerProvider } from "./context/ImageViewerContext";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
-import ImageLightbox from "./components/ImageLightbox.jsx";
 import CustomCursor from "./components/CustomCursor.jsx";
+import FlowBackground from "./components/FlowBackground.jsx";
 import ImageFullpageViewer from "./components/ImageFullpageViewer.jsx";
 
 import Home from "./sections/Home.jsx";
@@ -47,6 +47,7 @@ function AppContent() {
   return (
     <Router>
       <div className="app" onClick={makeImageClickable}>
+        <FlowBackground />
         <CustomCursor />
         <Navbar />
         <main>
@@ -73,7 +74,6 @@ function AppContent() {
         </main>
         <Footer />
         <ScrollToTop />
-        <ImageLightbox />
         <ImageFullpageViewer />
       </div>
     </Router>

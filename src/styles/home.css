@@ -19,9 +19,9 @@
   align-items: center;
   background: radial-gradient(
     ellipse 85% 75% at 74% 48%,
-    #111c36 0%,
-    #090e1c 52%,
-    #060913 100%
+    rgba(17, 28, 54, 0.45) 0%,
+    rgba(9, 14, 28, 0.2) 55%,
+    transparent 100%
   );
   border-bottom: 1px solid rgba(249, 115, 22, 0.14);
 }
@@ -29,9 +29,9 @@
 :root[data-theme="light"] .hero-section {
   background: radial-gradient(
     ellipse 85% 75% at 74% 48%,
-    #fff7ed 0%,
-    #eff6ff 52%,
-    #f8fafc 100%
+    rgba(255, 247, 237, 0.48) 0%,
+    rgba(239, 246, 255, 0.35) 55%,
+    transparent 100%
   );
   border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }

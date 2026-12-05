@@ -6,16 +6,14 @@
 .contact-section {
   position: relative;
   background:
-    radial-gradient(ellipse 65% 55% at 18% 30%, rgba(37, 99, 235, 0.15) 0%, transparent 64%),
-    radial-gradient(ellipse 62% 55% at 84% 75%, rgba(249, 115, 22, 0.15) 0%, transparent 64%),
-    linear-gradient(180deg, #060913 0%, #0b1328 52%, #050811 100%);
+    radial-gradient(ellipse 65% 55% at 18% 30%, rgba(37, 99, 235, 0.1) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 55% at 84% 75%, rgba(249, 115, 22, 0.1) 0%, transparent 64%);
 }
 
 :root[data-theme="light"] .contact-section {
   background:
-    radial-gradient(ellipse 65% 55% at 18% 30%, rgba(37, 99, 235, 0.08) 0%, transparent 64%),
-    radial-gradient(ellipse 62% 55% at 84% 75%, rgba(249, 115, 22, 0.08) 0%, transparent 64%),
-    linear-gradient(180deg, #f8fafc 0%, #eff6ff 52%, #fff7ed 100%);
+    radial-gradient(ellipse 65% 55% at 18% 30%, rgba(37, 99, 235, 0.06) 0%, transparent 64%),
+    radial-gradient(ellipse 62% 55% at 84% 75%, rgba(249, 115, 22, 0.06) 0%, transparent 64%);
 }
 
 .contact-section .contact-container {
