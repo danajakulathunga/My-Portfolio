@@ -1,136 +1,158 @@
 import { useEffect, useRef } from "react";
 
+const INTERACTIVE_SELECTOR = [
+  "a",
+  "button",
+  "input",
+  "textarea",
+  "select",
+  '[role="button"]',
+  '[role="tab"]',
+  ".btn",
+  ".action-button",
+  ".project-card",
+  ".project-video-trigger",
+  ".skill-showcase-card",
+  ".certification-card",
+  ".about-cv-float-btn",
+  ".about-tab-btn",
+  ".skills-set-tab",
+  ".skills-indicator-dash",
+  ".hero-stat-card",
+  ".hero-social-btn",
+  ".filter-toggle",
+  ".filter-option",
+  ".thumbnail",
+].join(", ");
+
 function CustomCursor() {
-  const cursorRef = useRef(null);
-  const cursorDotRef = useRef(null);
-  const trailRefs = useRef([]);
+  const ringRef = useRef(null);
+  const dotRef = useRef(null);
+  const glowRef = useRef(null);
 
   useEffect(() => {
-    // Only run on desktop devices
-    if (window.matchMedia("(hover: none)").matches) {
-      return;
+    if (window.matchMedia("(hover: none), (pointer: coarse)").matches) {
+      return undefined;
     }
 
-    const cursor = cursorRef.current;
-    const cursorDot = cursorDotRef.current;
-    const trails = trailRefs.current;
+    const ring = ringRef.current;
+    const dot = dotRef.current;
+    const glow = glowRef.current;
 
-    if (!cursor || !cursorDot) return;
+    if (!ring || !dot || !glow) return undefined;
 
-    let mouseX = 0;
-    let mouseY = 0;
-    let cursorX = 0;
-    let cursorY = 0;
-    let dotX = 0;
-    let dotY = 0;
+    let mouseX = -100;
+    let mouseY = -100;
+    let ringX = -100;
+    let ringY = -100;
+    let dotX = -100;
+    let dotY = -100;
+    let glowX = -100;
+    let glowY = -100;
+    let isVisible = false;
+    let rafId = null;
 
-    // Trail positions array - each trail element follows with different delay
-    const trailPositions = trails.map(() => ({ x: 0, y: 0 }));
+    const setVisible = (visible) => {
+      if (isVisible === visible) return;
+      isVisible = visible;
+      const opacity = visible ? "1" : "0";
+      ring.style.opacity = opacity;
+      dot.style.opacity = opacity;
+      glow.style.opacity = opacity;
+    };
 
-    // Update mouse position
     const handleMouseMove = (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
-    };
-
-    // Handle hover states
-    const handleMouseOver = (e) => {
-      const target = e.target;
-
-      // Check if target is an interactive element
-      if (
-        target.matches(
-          'a, button, input, textarea, select, [role="button"], .btn, .action-button, .project-card, .nav-link, .filter-toggle, .filter-option, .photo-item'
-        )
-      ) {
-        cursor.classList.add("hover");
-        cursorDot.classList.add("hover");
+      if (!isVisible) {
+        ringX = mouseX;
+        ringY = mouseY;
+        dotX = mouseX;
+        dotY = mouseY;
+        glowX = mouseX;
+        glowY = mouseY;
+        setVisible(true);
       }
     };
 
-    const handleMouseOut = () => {
-      cursor.classList.remove("hover", "active");
-      cursorDot.classList.remove("hover", "active");
+    const handleMouseOver = (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      const interactive = target.closest(INTERACTIVE_SELECTOR);
+      const isMediaZoom = target.closest("img:not(.no-fullpage)");
+
+      if (interactive || isMediaZoom) {
+        ring.classList.add("hover");
+        dot.classList.add("hover");
+        glow.classList.add("hover");
+      } else {
+        ring.classList.remove("hover");
+        dot.classList.remove("hover");
+        glow.classList.remove("hover");
+      }
     };
 
     const handleMouseDown = () => {
-      cursor.classList.add("active");
-      cursorDot.classList.add("active");
+      ring.classList.add("active");
+      dot.classList.add("active");
     };
 
     const handleMouseUp = () => {
-      cursor.classList.remove("active");
-      cursorDot.classList.remove("active");
+      ring.classList.remove("active");
+      dot.classList.remove("active");
     };
 
-    // Smooth animation loop
-    const animateCursor = () => {
-      // Smooth follow effect for outer ring (slower)
-      cursorX += (mouseX - cursorX) * 0.15;
-      cursorY += (mouseY - cursorY) * 0.15;
-
-      // Faster follow for dot (more responsive)
-      dotX += (mouseX - dotX) * 0.25;
-      dotY += (mouseY - dotY) * 0.25;
-
-      cursor.style.left = `${cursorX}px`;
-      cursor.style.top = `${cursorY}px`;
-      cursorDot.style.left = `${dotX}px`;
-      cursorDot.style.top = `${dotY}px`;
-
-      // Animate trail elements with cascading delays
-      trails.forEach((trail, index) => {
-        if (!trail) return;
-
-        // Each trail follows the previous position with decreasing speed
-        const speed = 0.12 - index * 0.015;
-        trailPositions[index].x += (mouseX - trailPositions[index].x) * speed;
-        trailPositions[index].y += (mouseY - trailPositions[index].y) * speed;
-
-        trail.style.left = `${trailPositions[index].x}px`;
-        trail.style.top = `${trailPositions[index].y}px`;
-      });
-
-      requestAnimationFrame(animateCursor);
+    const handleMouseLeave = () => {
+      setVisible(false);
+      ring.classList.remove("hover", "active");
+      dot.classList.remove("hover", "active");
+      glow.classList.remove("hover");
     };
 
-    // Add event listeners
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseover", handleMouseOver);
-    document.addEventListener("mouseout", handleMouseOut);
+    const animate = () => {
+      dotX += (mouseX - dotX) * 0.48;
+      dotY += (mouseY - dotY) * 0.48;
+
+      ringX += (mouseX - ringX) * 0.18;
+      ringY += (mouseY - ringY) * 0.18;
+
+      glowX += (mouseX - glowX) * 0.1;
+      glowY += (mouseY - glowY) * 0.1;
+
+      dot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%)`;
+      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+      glow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
+
+      rafId = requestAnimationFrame(animate);
+    };
+
+    document.addEventListener("mousemove", handleMouseMove, { passive: true });
+    document.addEventListener("mouseover", handleMouseOver, { passive: true });
     document.addEventListener("mousedown", handleMouseDown);
     document.addEventListener("mouseup", handleMouseUp);
+    document.documentElement.addEventListener("mouseleave", handleMouseLeave);
 
-    // Start animation
-    animateCursor();
+    rafId = requestAnimationFrame(animate);
 
-    // Cleanup
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseover", handleMouseOver);
-      document.removeEventListener("mouseout", handleMouseOut);
       document.removeEventListener("mousedown", handleMouseDown);
       document.removeEventListener("mouseup", handleMouseUp);
+      document.documentElement.removeEventListener(
+        "mouseleave",
+        handleMouseLeave,
+      );
     };
   }, []);
 
   return (
     <>
-      <div ref={cursorRef} className="custom-cursor" />
-      <div ref={cursorDotRef} className="custom-cursor-dot" />
-      {/* Trail elements - 6 dots with decreasing opacity */}
-      {[...Array(6)].map((_, index) => (
-        <div
-          key={index}
-          ref={(el) => (trailRefs.current[index] = el)}
-          className="custom-cursor-trail"
-          style={{
-            opacity: 1 - index * 0.15,
-            width: `${12 - index * 1.5}px`,
-            height: `${12 - index * 1.5}px`,
-          }}
-        />
-      ))}
+      <div ref={glowRef} className="custom-cursor-glow" aria-hidden="true" />
+      <div ref={ringRef} className="custom-cursor" aria-hidden="true" />
+      <div ref={dotRef} className="custom-cursor-dot" aria-hidden="true" />
     </>
   );
 }

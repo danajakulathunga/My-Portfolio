@@ -12,7 +12,12 @@ function ImageLightbox() {
     const handleImageClick = (event) => {
       const target = event.target
       if (!(target instanceof HTMLImageElement)) return
-      if (target.dataset?.noZoom === 'true') return
+      if (
+        target.dataset?.noZoom === 'true' ||
+        target.classList.contains('no-fullpage')
+      ) {
+        return
+      }
       setSrc(target.currentSrc || target.src)
       setAlt(target.alt || '')
       lastFocused.current = document.activeElement

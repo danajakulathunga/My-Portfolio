@@ -51,7 +51,15 @@ function AppContent() {
         <Navbar />
         <main>
           <Routes>
-            <Route path="/screenshots/:id" element={<ProjectScreenshots />} />
+            <Route
+              path="/screenshots/:id"
+              element={
+                <>
+                  {mainSections}
+                  <ProjectScreenshots />
+                </>
+              }
+            />
             <Route path="/" element={mainSections} />
             <Route path="/home" element={mainSections} />
             <Route path="/about" element={mainSections} />

@@ -231,13 +231,19 @@ function Home() {
                   <stop offset="50%" stopColor="#f97316" stopOpacity="0.3" />
                   <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.7" />
                 </linearGradient>
+                <clipPath
+                  id="heroPortraitClip"
+                  clipPathUnits="objectBoundingBox"
+                >
+                  <path d="M 0,0 L 1,0 L 1,0.5345 L 0.928,0.5345 C 0.928,0.7491 0.716,0.8982 0.432,0.8982 C 0.204,0.8982 0.076,0.7345 0.076,0.5018 L 0,0.5018 Z" />
+                </clipPath>
               </defs>
               <path
-                d="M258,52 C352,48 432,118 446,214 C460,310 418,412 318,442 C218,472 104,436 66,340 C28,244 62,134 146,84 C182,62 218,54 258,52 Z"
+                d="M38,226 C38,118 108,66 186,66 C312,66 464,134 464,244 C464,362 358,444 216,444 C102,444 38,354 38,226 Z"
                 fill="url(#heroBlobGrad)"
               />
               <path
-                d="M262,40 C366,36 450,114 462,218 C474,322 424,428 318,456"
+                d="M202,52 C328,54 478,128 478,244 C478,288 468,326 450,358"
                 fill="none"
                 stroke="url(#heroRingGrad)"
                 strokeWidth="2.5"
