@@ -579,6 +579,14 @@
     width: min(350px, 90vw);
   }
 
+  .hero-stat-card--left {
+    left: 0;
+  }
+
+  .hero-stat-card--right {
+    right: 0;
+  }
+
   .hero-social-arc {
     gap: 0.65rem;
     margin-top: -6px;

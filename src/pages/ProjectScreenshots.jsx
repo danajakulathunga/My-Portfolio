@@ -295,7 +295,7 @@ function ProjectScreenshots({
       <div className="viewer-box">
         {/* Left Studio Stage — stays mounted across mode switches (zero fade) */}
         <div
-          className="viewer-stage"
+          className={`viewer-stage${isVideoMode ? " viewer-stage--video" : ""}`}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
