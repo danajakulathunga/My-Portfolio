@@ -1,23 +1,21 @@
-/* Fixed, behind all content */
+/* Fixed single animated background across all pages & sections */
 .flow-background-canvas {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 150vw;
-  height: 100vh;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
   display: block;
   pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
   z-index: 1;
 }
 
-/* Ensure app content sits above background */
-.app {
+.app > main,
+.app > footer {
   position: relative;
-  z-index: 2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flow-background-canvas {
-    /* Still rendered but animation will be static */
-  }
+  z-index: 1;
 }

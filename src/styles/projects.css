@@ -6,16 +6,14 @@
 .projects-section {
   position: relative;
   background:
-    radial-gradient(ellipse 65% 55% at 88% 22%, rgba(37, 99, 235, 0.16) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 55% at 10% 78%, rgba(249, 115, 22, 0.14) 0%, transparent 65%),
-    linear-gradient(180deg, #060913 0%, #0b1328 50%, #060913 100%);
+    radial-gradient(ellipse 65% 55% at 88% 22%, rgba(37, 99, 235, 0.1) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 55% at 10% 78%, rgba(249, 115, 22, 0.09) 0%, transparent 65%);
 }
 
 :root[data-theme="light"] .projects-section {
   background:
-    radial-gradient(ellipse 65% 55% at 88% 22%, rgba(37, 99, 235, 0.08) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 55% at 10% 78%, rgba(249, 115, 22, 0.08) 0%, transparent 65%),
-    linear-gradient(180deg, #f8fafc 0%, #eff6ff 50%, #fff7ed 100%);
+    radial-gradient(ellipse 65% 55% at 88% 22%, rgba(37, 99, 235, 0.06) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 55% at 10% 78%, rgba(249, 115, 22, 0.06) 0%, transparent 65%);
 }
 
 /* Filter bar */

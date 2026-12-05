@@ -137,7 +137,22 @@
   box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
 }
 
-.image-frame img,
+.image-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: 10px;
+  cursor: zoom-in !important;
+  transition: transform 0.22s ease;
+}
+
+.image-frame img:hover {
+  transform: scale(1.015);
+}
+
 .image-frame video {
   max-width: 100%;
   max-height: 100%;

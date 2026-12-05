@@ -316,10 +316,11 @@ main {
   margin-top: 0;
   background: radial-gradient(
     ellipse 80% 90% at 50% 100%,
-    #0e172d 0%,
-    #070b15 58%,
-    #050811 100%
+    rgba(14, 23, 45, 0.72) 0%,
+    rgba(7, 11, 21, 0.65) 58%,
+    rgba(5, 8, 17, 0.55) 100%
   );
+  backdrop-filter: blur(8px);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   overflow: hidden;
 }

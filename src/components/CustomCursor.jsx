@@ -26,51 +26,95 @@ const INTERACTIVE_SELECTOR = [
 ].join(", ");
 
 function CustomCursor() {
-  const ringRef = useRef(null);
-  const dotRef = useRef(null);
+  const swordRef = useRef(null);
   const glowRef = useRef(null);
+  const canvasRef = useRef(null);
 
   useEffect(() => {
     if (window.matchMedia("(hover: none), (pointer: coarse)").matches) {
       return undefined;
     }
 
-    const ring = ringRef.current;
-    const dot = dotRef.current;
+    const sword = swordRef.current;
     const glow = glowRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas ? canvas.getContext("2d") : null;
 
-    if (!ring || !dot || !glow) return undefined;
+    if (!sword || !glow) return undefined;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     let mouseX = -100;
     let mouseY = -100;
-    let ringX = -100;
-    let ringY = -100;
-    let dotX = -100;
-    let dotY = -100;
+    let swordX = -100;
+    let swordY = -100;
     let glowX = -100;
     let glowY = -100;
+    let prevX = -100;
+    let prevY = -100;
     let isVisible = false;
     let rafId = null;
+
+    const trailPoints = [];
+    const airWisps = [];
+
+    const resizeCanvas = () => {
+      if (!canvas || !ctx) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
 
     const setVisible = (visible) => {
       if (isVisible === visible) return;
       isVisible = visible;
       const opacity = visible ? "1" : "0";
-      ring.style.opacity = opacity;
-      dot.style.opacity = opacity;
+      sword.style.opacity = opacity;
       glow.style.opacity = opacity;
+    };
+
+    const spawnWisps = (x, y, dx, dy, speed, count) => {
+      if (prefersReducedMotion) return;
+      const angle = Math.atan2(dy, dx);
+      for (let i = 0; i < count; i += 1) {
+        const spread = (Math.random() - 0.5) * 0.9;
+        const wispAngle = angle + Math.PI + spread;
+        const wispSpeed = 0.6 + Math.random() * Math.min(speed * 0.12, 2.8);
+        airWisps.push({
+          x: x + (Math.random() - 0.5) * 8,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: Math.cos(wispAngle) * wispSpeed,
+          vy: Math.sin(wispAngle) * wispSpeed,
+          len: 7 + Math.random() * 11,
+          angle: wispAngle,
+          life: 1,
+          decay: 0.045 + Math.random() * 0.03,
+          warm: Math.random() > 0.42,
+        });
+      }
+      if (airWisps.length > 36) {
+        airWisps.splice(0, airWisps.length - 36);
+      }
     };
 
     const handleMouseMove = (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
       if (!isVisible) {
-        ringX = mouseX;
-        ringY = mouseY;
-        dotX = mouseX;
-        dotY = mouseY;
+        swordX = mouseX;
+        swordY = mouseY;
         glowX = mouseX;
         glowY = mouseY;
+        prevX = mouseX;
+        prevY = mouseY;
         setVisible(true);
       }
     };
@@ -83,47 +127,178 @@ function CustomCursor() {
       const isMediaZoom = target.closest("img:not(.no-fullpage)");
 
       if (interactive || isMediaZoom) {
-        ring.classList.add("hover");
-        dot.classList.add("hover");
+        sword.classList.add("hover");
         glow.classList.add("hover");
       } else {
-        ring.classList.remove("hover");
-        dot.classList.remove("hover");
+        sword.classList.remove("hover");
         glow.classList.remove("hover");
       }
     };
 
     const handleMouseDown = () => {
-      ring.classList.add("active");
-      dot.classList.add("active");
+      sword.classList.add("active");
+      glow.classList.add("active");
+      if (!prefersReducedMotion && isVisible) {
+        for (let i = 0; i < 7; i += 1) {
+          const angle = -Math.PI * 0.75 + (i - 3) * 0.35;
+          airWisps.push({
+            x: swordX + 4,
+            y: swordY + 4,
+            vx: Math.cos(angle) * (1.8 + Math.random() * 2.2),
+            vy: Math.sin(angle) * (1.8 + Math.random() * 2.2),
+            len: 10 + Math.random() * 10,
+            angle,
+            life: 1,
+            decay: 0.055,
+            warm: i % 2 === 0,
+          });
+        }
+      }
     };
 
     const handleMouseUp = () => {
-      ring.classList.remove("active");
-      dot.classList.remove("active");
+      sword.classList.remove("active");
+      glow.classList.remove("active");
     };
 
     const handleMouseLeave = () => {
       setVisible(false);
-      ring.classList.remove("hover", "active");
-      dot.classList.remove("hover", "active");
-      glow.classList.remove("hover");
+      sword.classList.remove("hover", "active");
+      glow.classList.remove("hover", "active");
+      trailPoints.length = 0;
+    };
+
+    const drawAirTrail = () => {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (prefersReducedMotion) return;
+
+      const isLight = document.documentElement.dataset.theme === "light";
+
+      // Draw tapered aerodynamic wind ribbon along sword blade path
+      if (trailPoints.length > 1) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (let i = 1; i < trailPoints.length; i += 1) {
+          const p0 = trailPoints[i - 1];
+          const p1 = trailPoints[i];
+          const ratio = i / (trailPoints.length - 1);
+          const alpha = Math.min(p0.life, p1.life) * ratio;
+          if (alpha <= 0.01) continue;
+
+          const speedBoost = Math.min(p1.speed / 24, 1.35);
+
+          // 1. Outer cool royal-blue air wake
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = isLight
+            ? `rgba(37, 99, 235, ${alpha * 0.24})`
+            : `rgba(59, 130, 246, ${alpha * 0.28})`;
+          ctx.lineWidth = (2 + ratio * 10) * (0.75 + speedBoost * 0.45);
+          ctx.stroke();
+
+          // 2. Mid warm burnt-orange / gold wind stream
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = isLight
+            ? `rgba(234, 88, 12, ${alpha * 0.42})`
+            : `rgba(249, 115, 22, ${alpha * 0.48})`;
+          ctx.lineWidth = (1.2 + ratio * 4.5) * (0.75 + speedBoost * 0.35);
+          ctx.stroke();
+
+          // 3. Crisp inner air-cut core
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = isLight
+            ? `rgba(251, 191, 36, ${alpha * 0.65})`
+            : `rgba(255, 247, 237, ${alpha * 0.72})`;
+          ctx.lineWidth = Math.max(0.8, ratio * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Draw aerodynamic wind-slip wisps peeling off the blade
+      for (let i = airWisps.length - 1; i >= 0; i -= 1) {
+        const w = airWisps[i];
+        w.x += w.vx;
+        w.y += w.vy;
+        w.vx *= 0.94;
+        w.vy *= 0.94;
+        w.life -= w.decay;
+
+        if (w.life <= 0) {
+          airWisps.splice(i, 1);
+          continue;
+        }
+
+        const endX = w.x + Math.cos(w.angle) * w.len * w.life;
+        const endY = w.y + Math.sin(w.angle) * w.len * w.life;
+
+        ctx.beginPath();
+        ctx.moveTo(w.x, w.y);
+        ctx.lineTo(endX, endY);
+        ctx.lineWidth = 1.6 * w.life;
+        ctx.lineCap = "round";
+        if (w.warm) {
+          ctx.strokeStyle = isLight
+            ? `rgba(234, 88, 12, ${w.life * 0.55})`
+            : `rgba(251, 191, 36, ${w.life * 0.65})`;
+        } else {
+          ctx.strokeStyle = isLight
+            ? `rgba(37, 99, 235, ${w.life * 0.45})`
+            : `rgba(96, 165, 250, ${w.life * 0.55})`;
+        }
+        ctx.stroke();
+      }
     };
 
     const animate = () => {
-      dotX += (mouseX - dotX) * 0.48;
-      dotY += (mouseY - dotY) * 0.48;
+      swordX += (mouseX - swordX) * 0.85;
+      swordY += (mouseY - swordY) * 0.85;
 
-      ringX += (mouseX - ringX) * 0.18;
-      ringY += (mouseY - ringY) * 0.18;
+      glowX += (mouseX - glowX) * 0.2;
+      glowY += (mouseY - glowY) * 0.2;
 
-      glowX += (mouseX - glowX) * 0.1;
-      glowY += (mouseY - glowY) * 0.1;
-
-      dot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%)`;
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+      sword.style.transform = `translate3d(${swordX}px, ${swordY}px, 0)`;
       glow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
 
+      if (isVisible && !prefersReducedMotion) {
+        const dx = swordX - prevX;
+        const dy = swordY - prevY;
+        const speed = Math.hypot(dx, dy);
+
+        if (speed > 1.2) {
+          // Anchor trail slightly along the blade edge (7, 7) from tip
+          trailPoints.push({
+            x: swordX + 6,
+            y: swordY + 6,
+            speed,
+            life: 1,
+          });
+          if (trailPoints.length > 20) {
+            trailPoints.shift();
+          }
+          if (speed > 6) {
+            spawnWisps(swordX + 7, swordY + 7, dx, dy, speed, speed > 18 ? 2 : 1);
+          }
+        }
+
+        prevX = swordX;
+        prevY = swordY;
+
+        for (let i = trailPoints.length - 1; i >= 0; i -= 1) {
+          trailPoints[i].life -= 0.065;
+          if (trailPoints[i].life <= 0) {
+            trailPoints.splice(i, 1);
+          }
+        }
+      }
+
+      drawAirTrail();
       rafId = requestAnimationFrame(animate);
     };
 
@@ -137,6 +312,7 @@ function CustomCursor() {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resizeCanvas);
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseover", handleMouseOver);
       document.removeEventListener("mousedown", handleMouseDown);
@@ -150,9 +326,105 @@ function CustomCursor() {
 
   return (
     <>
+      <canvas
+        ref={canvasRef}
+        className="custom-sword-air-canvas"
+        aria-hidden="true"
+      />
       <div ref={glowRef} className="custom-cursor-glow" aria-hidden="true" />
-      <div ref={ringRef} className="custom-cursor" aria-hidden="true" />
-      <div ref={dotRef} className="custom-cursor-dot" aria-hidden="true" />
+      <div ref={swordRef} className="custom-sword-cursor" aria-hidden="true">
+        <svg
+          className="custom-sword-svg"
+          viewBox="0 0 36 36"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <linearGradient
+              id="swordBladeGrad"
+              x1="2"
+              y1="2"
+              x2="23"
+              y2="23"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="42%" stopColor="#dbeafe" />
+              <stop offset="78%" stopColor="#3b82f6" />
+              <stop offset="100%" stopColor="#1e40af" />
+            </linearGradient>
+            <linearGradient
+              id="swordCoreGrad"
+              x1="4"
+              y1="4"
+              x2="20"
+              y2="20"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor="#fbbf24" />
+              <stop offset="55%" stopColor="#f97316" />
+              <stop offset="100%" stopColor="#ea580c" />
+            </linearGradient>
+            <linearGradient
+              id="swordGuardGrad"
+              x1="13"
+              y1="26"
+              x2="26"
+              y2="13"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stopColor="#f97316" />
+              <stop offset="50%" stopColor="#fbbf24" />
+              <stop offset="100%" stopColor="#ea580c" />
+            </linearGradient>
+          </defs>
+
+          {/* Tapered Double-Edged Blade (tip anchored at 2,2) */}
+          <path
+            d="M2 2L10.8 6.4L21.5 17.1L17.1 21.5L6.4 10.8L2 2Z"
+            fill="url(#swordBladeGrad)"
+            stroke="#f8fafc"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+
+          {/* Glowing Spine Energy Vein */}
+          <path
+            d="M4.2 4.2L19 19"
+            stroke="url(#swordCoreGrad)"
+            strokeWidth="1.55"
+            strokeLinecap="round"
+          />
+
+          {/* Winged Crossguard */}
+          <path
+            d="M12.5 24.5L15.2 21.8L21.8 15.2L24.5 12.5L26.3 14.3L23.1 17.5L17.5 23.1L14.3 26.3L12.5 24.5Z"
+            fill="url(#swordGuardGrad)"
+            stroke="#fff7ed"
+            strokeWidth="0.7"
+            strokeLinejoin="round"
+          />
+
+          {/* Midnight Navy Hilt Grip */}
+          <path
+            d="M21 23.2L23.2 21L30 27.8L27.8 30L21 23.2Z"
+            fill="#0f172a"
+            stroke="#3b82f6"
+            strokeWidth="0.9"
+            strokeLinejoin="round"
+          />
+
+          {/* Gold Pommel Jewel */}
+          <circle
+            cx="30.2"
+            cy="30.2"
+            r="2.4"
+            fill="#fbbf24"
+            stroke="#f97316"
+            strokeWidth="0.9"
+          />
+        </svg>
+      </div>
     </>
   );
 }

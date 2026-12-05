@@ -35,20 +35,28 @@ function ImageFullpageViewer() {
     })
   }
 
-  // Close on backdrop click
+  // Close on backdrop or empty container click
   const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      closeImage()
+    if (
+      e.target === e.currentTarget ||
+      e.target.classList.contains("fullpage-viewer-container")
+    ) {
+      closeImage();
     }
-  }
+  };
 
   // Close on Escape key and prevent background page scrolling with keys/wheel while open
   useEffect(() => {
     if (!image) return undefined;
 
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         closeImage();
       } else if (
         ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", " "].includes(
@@ -63,12 +71,13 @@ function ImageFullpageViewer() {
       e.preventDefault();
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("wheel", preventBgScroll, { passive: false });
     window.addEventListener("touchmove", preventBgScroll, { passive: false });
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      document.documentElement.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("wheel", preventBgScroll);
       window.removeEventListener("touchmove", preventBgScroll);
     };
@@ -98,6 +107,7 @@ function ImageFullpageViewer() {
       </div>
 
       <button
+        type="button"
         className="fullpage-viewer-close"
         onClick={closeImage}
         aria-label="Close image viewer"

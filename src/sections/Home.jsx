@@ -1,6 +1,5 @@
 import { FaWhatsapp } from "react-icons/fa";
 import homeImg from "../assets/home_img.png";
-import cvPdf from "../assets/my_CV/my_cv.pdf";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { useTypewriter } from "../hooks/useTypewriter";
 import { triggerSectionAnimation } from "../utils/animationUtils";
@@ -86,24 +85,6 @@ function Home() {
     window.scrollTo({ top: y, behavior: "smooth" });
   };
 
-  const downloadCV = async (event) => {
-    event.preventDefault();
-    try {
-      const response = await fetch(cvPdf);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "Dhanaja_V_Kulathunga_CV.pdf";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error("Failed to download CV:", error);
-    }
-  };
-
   return (
     <section
       id="home"
@@ -172,11 +153,11 @@ function Home() {
               </svg>
             </a>
 
-            <button
-              type="button"
-              onClick={downloadCV}
+            <a
+              href="#projects"
+              onClick={scrollToSection("projects")}
               className="hero-btn hero-btn--secondary"
-              title="Download My CV"
+              title="View My Projects"
             >
               <svg
                 width="15"
@@ -189,12 +170,13 @@ function Home() {
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
               </svg>
-              <span>Download CV</span>
-            </button>
+              <span>View Projects</span>
+            </a>
           </div>
         </div>
 

@@ -3,11 +3,13 @@ import { createPortal } from "react-dom";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
 import { projectsData } from "../data/projectsData";
+import { useImageViewer } from "../context/ImageViewerContext";
 import "../styles/project-screenshots.css";
 
 function ProjectScreenshots({ projectId: propProjectId, onClose }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { openImage } = useImageViewer();
   const projectId = Number(propProjectId ?? id);
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
@@ -147,7 +149,14 @@ function ProjectScreenshots({ projectId: propProjectId, onClose }) {
             <img
               src={images[index]}
               alt={`${project.title} screenshot ${index + 1}`}
-              className="no-fullpage"
+              onClick={(e) =>
+                openImage(
+                  images[index],
+                  `${project.title} screenshot ${index + 1}`,
+                  e.currentTarget,
+                )
+              }
+              title="Click to view full size"
             />
           </div>
 
