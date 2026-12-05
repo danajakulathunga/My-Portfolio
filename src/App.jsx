@@ -1,3 +1,4 @@
+import { useState } from "react";
 import "./index.css";
 import "./styles/global.css";
 import "./styles/navbar.css";
@@ -9,6 +10,7 @@ import "./styles/projects.css";
 import "./styles/contact.css";
 import "./styles/custom-cursor.css";
 import "./styles/flow-background.css";
+import "./styles/landing-intro.css";
 
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -19,6 +21,7 @@ import ScrollToTop from "./components/ScrollToTop.jsx";
 import CustomCursor from "./components/CustomCursor.jsx";
 import FlowBackground from "./components/FlowBackground.jsx";
 import ImageFullpageViewer from "./components/ImageFullpageViewer.jsx";
+import LandingIntro from "./components/LandingIntro.jsx";
 
 import Home from "./sections/Home.jsx";
 import About from "./sections/About.jsx";
@@ -32,6 +35,9 @@ import { useClickableImages } from "./hooks/useClickableImages";
 
 function AppContent() {
   const { makeImageClickable } = useClickableImages();
+  const [showIntro, setShowIntro] = useState(
+    () => !window.location.pathname.startsWith("/screenshots/"),
+  );
 
   const mainSections = (
     <>
@@ -47,6 +53,7 @@ function AppContent() {
   return (
     <Router>
       <div className="app" onClick={makeImageClickable}>
+        {showIntro && <LandingIntro onComplete={() => setShowIntro(false)} />}
         <FlowBackground />
         <CustomCursor />
         <Navbar />
