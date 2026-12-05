@@ -29,10 +29,10 @@ function FlowBackground() {
     const particles = Array.from({ length: 24 }, (_, idx) => ({
       x: Math.random(),
       y: Math.random(),
-      r: 0.9 + (idx % 3) * 0.45,
+      r: 1.85 + (idx % 4) * 0.55,
       vx: (Math.random() - 0.5) * 0.00009,
       vy: -(0.00008 + Math.random() * 0.00014),
-      alpha: 0.14 + (idx % 4) * 0.04,
+      alpha: 0.28 + (idx % 4) * 0.06,
       warm: idx % 2 === 0,
     }));
 
@@ -134,7 +134,8 @@ function FlowBackground() {
         ctx.stroke();
       });
 
-      // 3. Subtle drifting micro-particles (non-distracting)
+      // 3. Soft-blurred Gaussian bokeh micro-particles (zero hard circular edge)
+      ctx.save();
       particles.forEach((p) => {
         if (!reduceMotion) {
           p.x += p.vx;
@@ -146,19 +147,34 @@ function FlowBackground() {
 
         const px = p.x * width;
         const py = p.y * height;
+        const glowRadius = p.r * 3.6;
+        const rgb = isLight
+          ? p.warm
+            ? "234, 88, 12"
+            : "29, 78, 216"
+          : p.warm
+            ? "251, 191, 36"
+            : "96, 165, 250";
+        const coreAlpha = isLight
+          ? Math.min(0.75, p.alpha * 1.48)
+          : Math.min(0.72, p.alpha * 1.35);
+
+        const grad = ctx.createRadialGradient(px, py, 0, px, py, glowRadius);
+        grad.addColorStop(0, `rgba(${rgb}, ${coreAlpha})`);
+        grad.addColorStop(0.22, `rgba(${rgb}, ${coreAlpha * 0.72})`);
+        grad.addColorStop(0.46, `rgba(${rgb}, ${coreAlpha * 0.34})`);
+        grad.addColorStop(0.72, `rgba(${rgb}, ${coreAlpha * 0.1})`);
+        grad.addColorStop(0.9, `rgba(${rgb}, ${coreAlpha * 0.02})`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+        ctx.shadowColor = `rgba(${rgb}, ${coreAlpha * 0.75})`;
+        ctx.shadowBlur = p.r * 3.4;
         ctx.beginPath();
-        ctx.arc(px, py, p.r, 0, Math.PI * 2);
-        if (isLight) {
-          ctx.fillStyle = p.warm
-            ? `rgba(234, 88, 12, ${p.alpha * 0.85})`
-            : `rgba(29, 78, 216, ${p.alpha * 0.85})`;
-        } else {
-          ctx.fillStyle = p.warm
-            ? `rgba(251, 191, 36, ${p.alpha})`
-            : `rgba(96, 165, 250, ${p.alpha})`;
-        }
+        ctx.arc(px, py, glowRadius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
         ctx.fill();
       });
+      ctx.restore();
 
       if (!reduceMotion) {
         animationId = requestAnimationFrame(draw);

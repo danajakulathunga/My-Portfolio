@@ -148,9 +148,7 @@ function About() {
     rootMargin: "0px 0px -6% 0px",
   });
   const [activeTab, setActiveTab] = useState("about");
-  const [activeSkillSetId, setActiveSkillSetId] = useState(
-    SKILL_CATEGORIES[0].id,
-  );
+  const [activeSkillSetId, setActiveSkillSetId] = useState("all");
   const allSkillsOption = {
     id: "all",
     title: "All Skills",
@@ -159,10 +157,10 @@ function About() {
     CategoryIcon: FaThLarge,
     skills: SKILL_CATEGORIES.flatMap((group) => group.skills),
   };
-  const skillFilterSets = [...SKILL_CATEGORIES, allSkillsOption];
+  const skillFilterSets = [allSkillsOption, ...SKILL_CATEGORIES];
   const activeSkillSet =
     skillFilterSets.find((group) => group.id === activeSkillSetId) ||
-    SKILL_CATEGORIES[0];
+    allSkillsOption;
 
   const downloadCV = async (event) => {
     event.preventDefault();

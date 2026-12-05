@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FaLayerGroup, FaMobileAlt, FaPalette, FaThLarge } from "react-icons/fa";
 import { projectsData } from "../data/projectsData";
 import ProjectActionButtons from "../components/ProjectActionButtons";
 import ProjectScreenshots from "../pages/ProjectScreenshots";
@@ -7,7 +8,6 @@ import "../styles/project-screenshots.css";
 
 function Projects() {
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [mediaModal, setMediaModal] = useState(null);
   const { ref: sectionRef, animateClass } = useSectionAnimation({
     threshold: 0.15,
@@ -25,21 +25,33 @@ function Projects() {
     );
 
     return [
-      { value: "all", label: "All Projects", count: counts.all },
+      {
+        value: "all",
+        label: "All Projects",
+        count: counts.all,
+        accent: "#fbbf24",
+        Icon: FaThLarge,
+      },
       {
         value: "Full Stack Web Application",
         label: "Full Stack Web Application",
         count: counts["Full Stack Web Application"] || 0,
+        accent: "#f97316",
+        Icon: FaLayerGroup,
       },
       {
         value: "Mobile Application",
         label: "Mobile Application",
         count: counts["Mobile Application"] || 0,
+        accent: "#38bdf8",
+        Icon: FaMobileAlt,
       },
       {
         value: "UI Designs",
         label: "UI Designs",
         count: counts["UI Designs"] || 0,
+        accent: "#fb7185",
+        Icon: FaPalette,
       },
     ];
   }, []);
@@ -50,10 +62,6 @@ function Projects() {
       (project) => project.category === selectedCategory,
     );
   }, [selectedCategory]);
-
-  const selectedOption =
-    filterOptions.find((opt) => opt.value === selectedCategory) ||
-    filterOptions[0];
 
   const handleScreenshotsClick = (project) => {
     setMediaModal({ projectId: project.id, mode: "screenshots" });
@@ -76,41 +84,42 @@ function Projects() {
           </p>
         </div>
 
-        <div className="projects-filter">
-          <button
-            type="button"
-            className={`filter-toggle ${isFilterOpen ? "open" : ""}`}
-            onClick={() => setIsFilterOpen((prev) => !prev)}
-            aria-haspopup="true"
-            aria-expanded={isFilterOpen}
-          >
-            <span className="filter-value">{`${selectedOption.label} (${selectedOption.count})`}</span>
-            <span className="filter-caret" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-
-          {isFilterOpen && (
-            <div className="filter-menu">
-              {filterOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`filter-option ${
-                    selectedCategory === option.value ? "active" : ""
-                  }`}
-                  onClick={() => {
-                    setSelectedCategory(option.value);
-                    setIsFilterOpen(false);
-                  }}
-                  aria-pressed={selectedCategory === option.value}
-                >
-                  <span className="option-label">{option.label}</span>
-                  <span className="option-count">({option.count})</span>
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Category Filter Bar — Underline Navigation matching Technical Skills */}
+        <div
+          className="projects-filter-tabs"
+          role="tablist"
+          aria-label="Project categories"
+        >
+          {filterOptions.map((option) => {
+            const CategoryIcon = option.Icon;
+            const isActive = selectedCategory === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`projects-filter-tab ${isActive ? "is-active" : ""}`}
+                style={{ "--filter-accent": option.accent }}
+                onClick={() => setSelectedCategory(option.value)}
+              >
+                <span className="projects-filter-tab-content">
+                  <CategoryIcon
+                    className="projects-filter-tab-icon"
+                    aria-hidden="true"
+                  />
+                  <span>{option.label}</span>
+                  <span className="projects-filter-tab-count">
+                    {option.count}
+                  </span>
+                </span>
+                <span
+                  className="projects-filter-tab-indicator"
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
         </div>
 
         <div className="projects-grid">
