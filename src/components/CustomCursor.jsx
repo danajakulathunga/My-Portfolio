@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 const INTERACTIVE_SELECTOR = [
   "a",
@@ -324,7 +325,7 @@ function CustomCursor() {
     };
   }, []);
 
-  return (
+  return createPortal(
     <>
       <canvas
         ref={canvasRef}
@@ -425,7 +426,8 @@ function CustomCursor() {
           />
         </svg>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
