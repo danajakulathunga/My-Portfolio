@@ -106,8 +106,8 @@
   margin: 0 auto;
   padding: 0 clamp(1.25rem, 3.8vw, 4.5rem);
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
-  gap: clamp(2rem, 4vw, 5rem);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.02fr);
+  gap: clamp(1.75rem, 3.5vw, 4.5rem);
   align-items: center;
 }
 
@@ -326,11 +326,12 @@
   align-items: center;
   justify-content: center;
   position: relative;
+  padding-top: clamp(1rem, 2.6vh, 2.25rem);
 }
 
 .hero-visual-stage {
   position: relative;
-  width: min(clamp(320px, 34vw, 600px), 66vh);
+  width: min(clamp(350px, 39vw, 650px), 72vh);
   max-width: 100%;
   aspect-ratio: 440 / 455;
   display: flex;
@@ -348,16 +349,17 @@
     drop-shadow(0 18px 40px rgba(37, 99, 235, 0.28));
 }
 
-/* Percentage-based portrait framing scales identically at any display scale */
+/* Percentage-based portrait framing clipped cleanly to the fluid blob contour */
 .hero-portrait-frame {
   position: absolute;
-  top: -7%;
-  bottom: 10%;
-  left: 3.5%;
-  right: 3.5%;
+  top: -10%;
+  bottom: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
   overflow: hidden;
-  border-radius: 0 0 48% 48% / 0 0 42% 42%;
+  clip-path: url(#heroPortraitClip);
+  -webkit-clip-path: url(#heroPortraitClip);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -365,8 +367,9 @@
 }
 
 .hero-portrait-img {
-  width: 86%;
+  width: 80%;
   height: auto;
+  margin-top: 3%;
   display: block;
   cursor: default !important;
   filter: drop-shadow(0 12px 24px rgba(2, 6, 23, 0.45));
@@ -452,7 +455,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(0.7rem, 1vw, 1.25rem);
-  margin-top: clamp(-14px, -0.8vw, -6px);
+  margin-top: clamp(-38px, -2.4vw, -22px);
 }
 
 .hero-social-btn {
@@ -546,7 +549,7 @@
   }
 
   .hero-visual-stage {
-    width: min(370px, 84vw);
+    width: min(430px, 88vw);
   }
 
   .hero-content {
@@ -573,7 +576,7 @@
   }
 
   .hero-visual-stage {
-    width: min(310px, 86vw);
+    width: min(350px, 90vw);
   }
 
   .hero-social-arc {

@@ -1,12 +1,14 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import PropTypes from "prop-types";
 import { projectsData } from "../data/projectsData";
 import "../styles/project-screenshots.css";
 
-function ProjectScreenshots() {
+function ProjectScreenshots({ projectId: propProjectId, onClose }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const projectId = Number(id);
+  const projectId = Number(propProjectId ?? id);
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
 
@@ -40,9 +42,13 @@ function ProjectScreenshots() {
   }, [images.length]);
 
   const handleClose = useCallback(() => {
+    if (onClose) {
+      onClose();
+      return;
+    }
     const targetId = project ? `project-card-${project.id}` : "projects";
     navigate("/", { state: { scrollTo: targetId, instant: true } });
-  }, [navigate, project]);
+  }, [navigate, onClose, project]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -71,7 +77,7 @@ function ProjectScreenshots() {
   };
 
   if (!project) {
-    return (
+    return createPortal(
       <div className="viewer-backdrop" role="dialog" aria-label="Not found">
         <div className="viewer-box viewer-box--empty">
           <div className="viewer-sidebar-top">
@@ -98,14 +104,15 @@ function ProjectScreenshots() {
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body,
     );
   }
 
   const progressPercent =
     images.length > 0 ? ((index + 1) / images.length) * 100 : 100;
 
-  return (
+  return createPortal(
     <div
       className="viewer-backdrop"
       role="dialog"
@@ -215,8 +222,14 @@ function ProjectScreenshots() {
           </div>
         </aside>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
+
+ProjectScreenshots.propTypes = {
+  projectId: PropTypes.number,
+  onClose: PropTypes.func,
+};
 
 export default ProjectScreenshots;

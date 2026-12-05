@@ -41,4 +41,11 @@ export const achievementsData = [
       'Completed the "Introduction to Mobile App Development with Flutter" course by Alison.com, building a strong foundation in cross-platform development and modern mobile app creation.',
     image: "6.jpg",
   },
+  {
+    id: 7,
+    title: "MongoDB Atlas Administrator Path",
+    description:
+      "Successfully completed the MongoDB Atlas Administrator Path by MongoDB, gaining hands-on expertise in cloud database deployment, cluster management, security, and performance optimization.",
+    image: "7.jpg",
+  },
 ];

@@ -46,6 +46,7 @@ import UI2_2 from "../assets/images/projects/UI2/UI(2).png";
 import UI2_3 from "../assets/images/projects/UI2/UI(3).png";
 import UI2_4 from "../assets/images/projects/UI2/UI(4).png";
 import M3 from "../assets/images/projects/M3.jpg";
+import M3Video from "../assets/images/projects/M3.mp4";
 import M3_1 from "../assets/images/projects/M3/M2(1).jpg";
 import M3_2 from "../assets/images/projects/M3/M2(2).jpg";
 import M3_3 from "../assets/images/projects/M3/M2(3).jpg";
@@ -58,6 +59,14 @@ import UI3 from "../assets/images/projects/UI3.jpeg";
 import UI3_1 from "../assets/images/projects/UI3/UI3(1).png";
 import UI3_2 from "../assets/images/projects/UI3/UI3(2).png";
 import UI3_3 from "../assets/images/projects/UI3/UI3(3).png";
+
+import W3 from "../assets/images/projects/W3.png";
+import W3Video from "../assets/images/projects/W3.mp4";
+import W3_1 from "../assets/images/projects/W3/W3 (1).png";
+import W3_2 from "../assets/images/projects/W3/W3 (2).png";
+import W3_3 from "../assets/images/projects/W3/W3 (3).png";
+import W3_4 from "../assets/images/projects/W3/W3 (4).png";
+import W3_5 from "../assets/images/projects/W3/W3 (5).png";
 
 export const projectsData = [
   {
@@ -149,11 +158,12 @@ export const projectsData = [
   },
   {
     id: 7,
-    title: "Mobile Contacts Management Application",
+    title: "“ContactOne” Mobile Contacts Management",
     description:
       "Developed ContactOne, a Flutter-based contacts app featuring full CRUD, smart search, CSV import/export, duplicate detection, calling, messaging, animations, and dark/light mode support.",
     tech: ["Flutter", "Dart"],
     image: M3,
+    video: M3Video,
     githubUrl:
       "https://github.com/danajakulathunga/ContactOne-Mobile-Application",
     category: "Mobile Application",
@@ -169,5 +179,25 @@ export const projectsData = [
     category: "UI Designs",
     screenshots: [UI3_1, UI3_2, UI3_3],
     onlyScreenshots: true,
+  },
+  {
+    id: 9,
+    title: "UniSphere – Smart Campus Management System",
+    description:
+      "Developed a full-stack smart campus platform streamlining university operations through role-based access, real-time resource bookings, QR attendance, and maintenance ticketing.",
+    tech: [
+      "React.js",
+      "Vite",
+      "Tailwind CSS",
+      "Spring Boot",
+      "MongoDB",
+      "JWT / OAuth 2.0",
+    ],
+    image: W3,
+    video: W3Video,
+    githubUrl:
+      "https://github.com/danajakulathunga/UniSphere---Smart-Campus-Management-System.git",
+    category: "Full Stack Web Application",
+    screenshots: [W3_1, W3_2, W3_3, W3_4, W3_5],
   },
 ];

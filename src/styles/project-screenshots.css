@@ -5,26 +5,39 @@
 .viewer-backdrop {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100dvh;
   background: radial-gradient(
     ellipse at 35% 40%,
-    rgba(17, 28, 54, 0.92) 0%,
-    rgba(3, 6, 13, 0.98) 100%
+    rgba(13, 21, 42, 0.58) 0%,
+    rgba(4, 7, 15, 0.74) 100%
   );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1100;
+  z-index: 2000;
   overflow: hidden;
   padding: clamp(0.75rem, 2vw, 1.75rem);
+  animation: viewerBackdropFadeIn 0.2s ease-out;
+}
+
+@keyframes viewerBackdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .viewer-box {
   position: relative;
   max-width: 1420px;
   width: 100%;
-  height: min(88svh, 820px);
+  height: min(88dvh, 820px);
+  max-height: calc(100dvh - 1.5rem);
   border-radius: 24px;
   border: 1px solid rgba(249, 115, 22, 0.3);
   background: #060a15;
@@ -124,7 +137,8 @@
   box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
 }
 
-.image-frame img {
+.image-frame img,
+.image-frame video {
   max-width: 100%;
   max-height: 100%;
   width: auto;
@@ -133,6 +147,70 @@
   display: block;
   border-radius: 10px;
   cursor: default !important;
+}
+
+.viewer-video-frame {
+  flex-direction: column;
+  padding: 0.75rem;
+  overflow: hidden;
+}
+
+.viewer-video-player {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #02050c;
+  cursor: pointer !important;
+}
+
+.viewer-video-controls {
+  position: relative;
+  width: 100%;
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(9, 14, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.viewer-video-controls .video-progress-container {
+  margin-bottom: 0;
+  padding: 4px 0;
+}
+
+.viewer-video-controls .video-controls-bar {
+  gap: 0.75rem;
+}
+
+.viewer-video-play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, #f97316 0%, #2563eb 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(249, 115, 22, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  z-index: 4;
+}
+
+.viewer-video-play-badge:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 18px 38px rgba(37, 99, 235, 0.5);
 }
 
 .nav-btn {
@@ -352,7 +430,7 @@
   .viewer-box {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    height: 94svh;
+    height: min(92dvh, calc(100dvh - 1.5rem));
   }
 
   .viewer-sidebar {
