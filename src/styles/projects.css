@@ -562,6 +562,21 @@ video.project-image:-webkit-full-screen {
     border-radius: 15px 34px 14px 26px;
   }
 
+  .project-description {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+
+  .project-media-top {
+    padding-right: 0.25rem;
+    flex-wrap: wrap;
+  }
+
+  .project-category-badge {
+    white-space: normal;
+  }
+
   .projects-filter {
     justify-content: flex-start;
   }

@@ -364,7 +364,7 @@
   }
 
   .navbar-links-open {
-    max-height: 360px;
+    max-height: 480px;
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0);

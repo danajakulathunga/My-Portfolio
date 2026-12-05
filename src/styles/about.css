@@ -1118,8 +1118,9 @@
 
   .skill-showcase-card {
     width: calc(50% - 0.55rem);
-    min-width: 138px;
-    height: 158px;
+    min-width: 126px;
+    height: auto;
+    min-height: 156px;
   }
 
   .skill-card-donut-box {

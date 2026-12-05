@@ -107,7 +107,10 @@
     padding: 0.45rem 0.9rem;
     font-size: 0.75rem;
     max-width: 90vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
