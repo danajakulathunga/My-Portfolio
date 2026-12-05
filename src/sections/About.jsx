@@ -464,9 +464,11 @@ function About() {
           <div className="skills-showcase-header">
             <div className="profile-subtopic-header">
               <span
-                className="profile-subtopic-dot profile-subtopic-dot--blue"
+                className="profile-subtopic-icon profile-subtopic-icon--blue"
                 aria-hidden="true"
-              />
+              >
+                <FaCode />
+              </span>
               <h3 className="profile-subtopic-title">Technical Skills</h3>
             </div>
             <p className="skills-showcase-subtitle">

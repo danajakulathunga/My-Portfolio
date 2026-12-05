@@ -3,7 +3,10 @@
    ========================================================================== */
 
 @media (hover: hover) and (pointer: fine) {
-  * {
+  html,
+  body,
+  html *,
+  body * {
     cursor: none !important;
   }
 

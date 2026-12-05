@@ -1,5 +1,6 @@
 import { useImageViewer } from '../context/ImageViewerContext'
 import { useRef, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import '../styles/image-fullpage-viewer.css'
 
 function ImageFullpageViewer() {
@@ -85,7 +86,7 @@ function ImageFullpageViewer() {
 
   if (!image) return null
 
-  return (
+  return createPortal(
     <div
       className="fullpage-viewer-backdrop"
       ref={containerRef}
@@ -118,10 +119,11 @@ function ImageFullpageViewer() {
 
       {zoom > 1 && (
         <div className="fullpage-viewer-hint">
-          Scroll up/down to Zoom in/out | Move cursor point | Click to close | "Esc" to back
+          Scroll up/down to Zoom in/out | Move cursor point | Click to close | &quot;Esc&quot; to back
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }
 
