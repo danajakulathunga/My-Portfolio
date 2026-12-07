@@ -1,4 +1,5 @@
 import W1 from "../assets/images/projects/W1.png";
+import W1Video from "../assets/images/projects/W1.mp4";
 import W2 from "../assets/images/projects/W2.png";
 import W1_1 from "../assets/images/projects/W1/W1(1).png";
 import W1_2 from "../assets/images/projects/W1/W1(2).png";
@@ -68,6 +69,17 @@ import W3_3 from "../assets/images/projects/W3/W3 (3).png";
 import W3_4 from "../assets/images/projects/W3/W3 (4).png";
 import W3_5 from "../assets/images/projects/W3/W3 (5).png";
 
+import InterUI01 from "../assets/images/projects/Inter_UI01.jpeg";
+import InterUI01_1 from "../assets/images/projects/Inter_UI01/1.png";
+import InterUI01_2 from "../assets/images/projects/Inter_UI01/2.png";
+import InterUI01_3 from "../assets/images/projects/Inter_UI01/3.png";
+import InterUI01_4 from "../assets/images/projects/Inter_UI01/4.png";
+import InterUI01_5 from "../assets/images/projects/Inter_UI01/5.png";
+import InterUI01_6 from "../assets/images/projects/Inter_UI01/6.png";
+import InterUI01_7 from "../assets/images/projects/Inter_UI01/7.png";
+import InterUI01_8 from "../assets/images/projects/Inter_UI01/8.png";
+import InterUI01_9 from "../assets/images/projects/Inter_UI01/9.png";
+
 export const projectsData = [
   {
     id: 1,
@@ -77,6 +89,8 @@ export const projectsData = [
       "Developed a web application that streamlines wedding event planning for couples and planners, with an efficient vendor management system to simplify and organize wedding requirements.",
     tech: ["React.js", "Node.js", "Express.js", "MongoDB", "CSS"],
     image: W1,
+    video: W1Video,
+    hasAudio: false,
     githubUrl:
       "https://github.com/danajakulathunga/Western-Bliss-Wedding-Vendor-management-.git",
     category: "Full Stack Web Application",
@@ -199,5 +213,26 @@ export const projectsData = [
       "https://github.com/danajakulathunga/UniSphere---Smart-Campus-Management-System.git",
     category: "Full Stack Web Application",
     screenshots: [W3_1, W3_2, W3_3, W3_4, W3_5],
+  },
+  {
+    id: 10,
+    title: "“Learnly” AI Learning Platform – UI/UX Design",
+    description:
+      "Designed an intuitive landing page, complete authentication flow, and interactive Figma prototypes for the Learnly AI learning platform during my internship.",
+    tech: ["Figma", "UI/UX Design", "Prototyping"],
+    image: InterUI01,
+    category: "UI Designs",
+    roleNote: "Internship UI Project",
+    screenshots: [
+      InterUI01_1,
+      InterUI01_2,
+      InterUI01_3,
+      InterUI01_4,
+      InterUI01_5,
+      InterUI01_6,
+      InterUI01_7,
+      InterUI01_8,
+      InterUI01_9,
+    ],
   },
 ];

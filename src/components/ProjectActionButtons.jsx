@@ -22,10 +22,10 @@ function ProjectActionButtons({ project, onScreenshotsClick, showGithub = true }
       <button
         className="action-button screenshots-button"
         onClick={() => onScreenshotsClick(project)}
-        title="View Project Screenshots"
+        title="View Project Gallery"
       >
         <MdPhotoLibrary className="button-icon" />
-        Screenshots
+        View Gallery
       </button>
     </div>
   )

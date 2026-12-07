@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
-import { FaLayerGroup, FaMobileAlt, FaPalette, FaThLarge } from "react-icons/fa";
+import {
+  FaBriefcase,
+  FaLayerGroup,
+  FaMobileAlt,
+  FaPalette,
+  FaThLarge,
+} from "react-icons/fa";
 import { projectsData } from "../data/projectsData";
 import ProjectActionButtons from "../components/ProjectActionButtons";
 import ProjectScreenshots from "../pages/ProjectScreenshots";
@@ -243,17 +249,20 @@ function Projects() {
                     <li key={tag}>{tag}</li>
                   ))}
                 </ul>
+                {project.roleNote && (
+                  <div className="project-role-note">
+                    <FaBriefcase
+                      className="project-role-note-icon"
+                      aria-hidden="true"
+                    />
+                    <span>{project.roleNote}</span>
+                  </div>
+                )}
                 <div className="project-actions-wrap">
                   <ProjectActionButtons
                     project={project}
                     onScreenshotsClick={handleScreenshotsClick}
-                    showGithub={
-                      project.title !== "SignIn/Signup UI Design" &&
-                      project.title !==
-                        "UI/UX Assessment – Event Management System" &&
-                      project.title !==
-                        "UI/UX Assessment 2 - Web-based document approval system's UI."
-                    }
+                    showGithub={Boolean(project.githubUrl)}
                   />
                 </div>
               </div>
