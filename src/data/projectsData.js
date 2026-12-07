@@ -7,10 +7,23 @@ import W1_3 from "../assets/images/projects/W1/W1(3).png";
 import W1_4 from "../assets/images/projects/W1/W1(4).png";
 import W1_5 from "../assets/images/projects/W1/W1(5).png";
 import M1 from "../assets/images/projects/M1.jpg";
-import M1_1 from "../assets/images/projects/M1/M1(1).jpg";
-import M1_2 from "../assets/images/projects/M1/M1(2).jpg";
-import M1_3 from "../assets/images/projects/M1/M1(3).jpg";
-import M1_4 from "../assets/images/projects/M1/M1(4).jpg";
+import M1_1 from "../assets/images/projects/M1/M1 (1).jpg";
+import M1_2 from "../assets/images/projects/M1/M1 (2).jpg";
+import M1_3 from "../assets/images/projects/M1/M1 (3).jpg";
+import M1_4 from "../assets/images/projects/M1/M1 (4).jpg";
+import M1_5 from "../assets/images/projects/M1/M1 (5).jpg";
+import M1_6 from "../assets/images/projects/M1/M1 (6).jpg";
+import M1_7 from "../assets/images/projects/M1/M1 (7).jpg";
+import M1_8 from "../assets/images/projects/M1/M1 (8).jpg";
+import M1_9 from "../assets/images/projects/M1/M1 (9).jpg";
+import M1_10 from "../assets/images/projects/M1/M1 (10).jpg";
+import M1_11 from "../assets/images/projects/M1/M1 (11).jpg";
+import M1_12 from "../assets/images/projects/M1/M1 (12).jpg";
+import M1_13 from "../assets/images/projects/M1/M1 (13).jpg";
+import M1_14 from "../assets/images/projects/M1/M1 (14).jpg";
+import M1_15 from "../assets/images/projects/M1/M1 (15).jpg";
+import M1_16 from "../assets/images/projects/M1/M1 (16).jpg";
+import M1_17 from "../assets/images/projects/M1/M1 (17).jpg";
 import M2 from "../assets/images/projects/M2.jpg";
 import M2_1 from "../assets/images/projects/M2/M2(1).jpg";
 import M2_2 from "../assets/images/projects/M2/M2(2).jpg";
@@ -56,10 +69,11 @@ import M3_5 from "../assets/images/projects/M3/M2(5).jpg";
 import M3_6 from "../assets/images/projects/M3/M2(6).jpg";
 import M3_7 from "../assets/images/projects/M3/M2(7).jpg";
 
-import UI3 from "../assets/images/projects/UI3.jpeg";
+import UI3 from "../assets/images/projects/UI3.jpg";
 import UI3_1 from "../assets/images/projects/UI3/UI3(1).png";
 import UI3_2 from "../assets/images/projects/UI3/UI3(2).png";
 import UI3_3 from "../assets/images/projects/UI3/UI3(3).png";
+import UI3_4 from "../assets/images/projects/UI3/UI3(4).png";
 
 import W3 from "../assets/images/projects/W3.png";
 import W3Video from "../assets/images/projects/W3.mp4";
@@ -106,7 +120,25 @@ export const projectsData = [
     githubUrl:
       "https://github.com/danajakulathunga/HungerRush-Food-delivery-app-UI.git",
     category: "Mobile Application",
-    screenshots: [M1_1, M1_2, M1_3, M1_4],
+    screenshots: [
+      M1_1,
+      M1_2,
+      M1_3,
+      M1_4,
+      M1_5,
+      M1_6,
+      M1_7,
+      M1_8,
+      M1_9,
+      M1_10,
+      M1_11,
+      M1_12,
+      M1_13,
+      M1_14,
+      M1_15,
+      M1_16,
+      M1_17,
+    ],
   },
   {
     id: 3,
@@ -191,7 +223,7 @@ export const projectsData = [
     tech: ["Figma"],
     image: UI3,
     category: "UI Designs",
-    screenshots: [UI3_1, UI3_2, UI3_3],
+    screenshots: [UI3_1, UI3_2, UI3_3, UI3_4],
     onlyScreenshots: true,
   },
   {
