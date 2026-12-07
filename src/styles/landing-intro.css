@@ -9,6 +9,8 @@
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
   pointer-events: auto;
@@ -28,63 +30,4 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-/* Subtle accessibility & UX skip trigger (fades out once shatter begins) */
-.landing-intro-skip {
-  position: fixed;
-  right: clamp(1rem, 2.5vw, 2rem);
-  bottom: clamp(1rem, 2.5vw, 2rem);
-  z-index: 9992;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.42rem 0.85rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(10, 16, 32, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: rgba(226, 232, 240, 0.72);
-  font-size: 0.76rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  opacity: 0.65;
-  transition:
-    opacity 0.25s ease,
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.landing-intro-skip:hover,
-.landing-intro-skip:focus-visible {
-  opacity: 1;
-  color: #f8fafc;
-  border-color: rgba(249, 115, 22, 0.55);
-  background: rgba(14, 23, 45, 0.82);
-  transform: translateY(-1px);
-  outline: none;
-}
-
-.landing-intro-overlay.is-shattering .landing-intro-skip,
-.landing-intro-overlay.is-fading .landing-intro-skip {
-  opacity: 0;
-  pointer-events: none;
-}
-
-:root[data-theme="light"] .landing-intro-skip {
-  border-color: rgba(15, 23, 42, 0.14);
-  background: rgba(255, 255, 255, 0.72);
-  color: rgba(30, 41, 59, 0.78);
-}
-
-:root[data-theme="light"] .landing-intro-skip:hover,
-:root[data-theme="light"] .landing-intro-skip:focus-visible {
-  color: #0f172a;
-  border-color: rgba(234, 88, 12, 0.55);
-  background: rgba(255, 255, 255, 0.94);
 }

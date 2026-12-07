@@ -9,6 +9,7 @@ import "./styles/experience.css";
 import "./styles/projects.css";
 import "./styles/contact.css";
 import "./styles/custom-cursor.css";
+import "./styles/custom-scrollbar.css";
 import "./styles/flow-background.css";
 import "./styles/landing-intro.css";
 
@@ -19,6 +20,7 @@ import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 import CustomCursor from "./components/CustomCursor.jsx";
+import CustomScrollbar from "./components/CustomScrollbar.jsx";
 import FlowBackground from "./components/FlowBackground.jsx";
 import ImageFullpageViewer from "./components/ImageFullpageViewer.jsx";
 import LandingIntro from "./components/LandingIntro.jsx";
@@ -56,6 +58,7 @@ function AppContent() {
         {showIntro && <LandingIntro onComplete={() => setShowIntro(false)} />}
         <FlowBackground />
         <CustomCursor />
+        <CustomScrollbar />
         <Navbar />
         <main>
           <Routes>

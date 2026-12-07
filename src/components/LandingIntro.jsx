@@ -774,30 +774,48 @@ function LandingIntro({ onComplete }) {
     onComplete();
   }, [onComplete]);
 
-  const handleSkip = useCallback(() => {
-    if (completedRef.current) return;
-    setPhaseClass("is-fading");
-    window.setTimeout(() => {
-      finishIntro();
-    }, 320);
-  }, [finishIntro]);
-
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const html = document.documentElement;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
 
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        handleSkip();
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    window.scrollTo(0, 0);
+
+    const preventScroll = (e) => {
+      e.preventDefault();
+    };
+
+    const preventScrollKeys = (e) => {
+      if (
+        [
+          "ArrowUp",
+          "ArrowDown",
+          "PageUp",
+          "PageDown",
+          "Home",
+          "End",
+          " ",
+          "Spacebar",
+        ].includes(e.key)
+      ) {
+        e.preventDefault();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
+
+    window.addEventListener("wheel", preventScroll, { passive: false });
+    window.addEventListener("touchmove", preventScroll, { passive: false });
+    window.addEventListener("keydown", preventScrollKeys);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
+      html.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      window.removeEventListener("wheel", preventScroll);
+      window.removeEventListener("touchmove", preventScroll);
+      window.removeEventListener("keydown", preventScrollKeys);
     };
-  }, [handleSkip]);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -1257,27 +1275,6 @@ function LandingIntro({ onComplete }) {
       aria-label="Welcome — Dhanaja V. Kulathunga"
     >
       <canvas ref={canvasRef} className="landing-intro-canvas" />
-      <button
-        type="button"
-        className="landing-intro-skip"
-        onClick={handleSkip}
-        aria-label="Skip intro animation"
-      >
-        <span>Skip</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-      </button>
     </div>
   );
 }

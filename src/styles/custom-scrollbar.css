@@ -1,0 +1,113 @@
+/* ==========================================================================
+   Floating Overlay Scrollbar — Zero layout shift, edge auto-hide & hover zoom
+   ========================================================================== */
+
+.custom-scrollbar-wrap {
+  position: fixed;
+  top: clamp(78px, 8vw, 96px);
+  bottom: clamp(18px, 3vh, 28px);
+  right: 0;
+  width: 26px;
+  z-index: 45;
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 5px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(4px);
+  transition:
+    opacity 0.34s ease,
+    visibility 0.34s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.custom-scrollbar-wrap.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+.custom-scrollbar-track {
+  position: relative;
+  width: 5px;
+  height: 100%;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.custom-scrollbar-wrap:hover .custom-scrollbar-track,
+.custom-scrollbar-wrap.is-dragging .custom-scrollbar-track {
+  width: 13px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.custom-scrollbar-thumb {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f97316 0%, #fbbf24 46%, #2563eb 100%);
+  box-shadow:
+    0 0 10px rgba(249, 115, 22, 0.38),
+    0 0 8px rgba(37, 99, 235, 0.26);
+  cursor: grab;
+  touch-action: none;
+  transition:
+    background 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.custom-scrollbar-wrap:hover .custom-scrollbar-thumb,
+.custom-scrollbar-wrap.is-dragging .custom-scrollbar-thumb {
+  background: linear-gradient(180deg, #fb923c 0%, #fbbf24 46%, #3b82f6 100%);
+  box-shadow:
+    0 0 16px rgba(249, 115, 22, 0.62),
+    0 0 14px rgba(59, 130, 246, 0.45);
+}
+
+.custom-scrollbar-wrap.is-dragging .custom-scrollbar-thumb {
+  cursor: grabbing;
+  background: linear-gradient(180deg, #ea580c 0%, #f59e0b 46%, #1d4ed8 100%);
+}
+
+:root[data-theme="light"] .custom-scrollbar-thumb {
+  background: linear-gradient(180deg, #ea580c 0%, #f59e0b 46%, #1d4ed8 100%);
+  box-shadow:
+    0 2px 10px rgba(234, 88, 12, 0.32),
+    0 2px 8px rgba(29, 78, 216, 0.24);
+}
+
+:root[data-theme="light"] .custom-scrollbar-wrap:hover .custom-scrollbar-thumb,
+:root[data-theme="light"] .custom-scrollbar-wrap.is-dragging .custom-scrollbar-thumb {
+  background: linear-gradient(180deg, #f97316 0%, #fbbf24 46%, #2563eb 100%);
+  box-shadow:
+    0 2px 14px rgba(234, 88, 12, 0.48),
+    0 2px 12px rgba(37, 99, 235, 0.36);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .custom-scrollbar-wrap {
+    width: 10px;
+    padding-right: 3px;
+    pointer-events: none !important;
+  }
+
+  .custom-scrollbar-track {
+    width: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .custom-scrollbar-wrap,
+  .custom-scrollbar-track,
+  .custom-scrollbar-thumb {
+    transition: opacity 0.15s ease;
+  }
+}
