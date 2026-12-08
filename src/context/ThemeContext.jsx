@@ -10,19 +10,54 @@ export const useTheme = () => {
   return context
 }
 
+const getSystemTheme = () => {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function'
+  ) {
+    return window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark'
+  }
+  return 'dark'
+}
+
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    // Get theme from localStorage or default to 'dark'
-    const savedTheme = localStorage.getItem('theme')
-    return savedTheme || 'dark'
+    const systemTheme = getSystemTheme()
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', systemTheme)
+    }
+    return systemTheme
   })
 
   useEffect(() => {
     // Apply theme to document root
     document.documentElement.setAttribute('data-theme', theme)
-    // Save to localStorage
-    localStorage.setItem('theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return undefined
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: light)')
+    const handleSystemThemeChange = (event) => {
+      setTheme(event.matches ? 'light' : 'dark')
+    }
+
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleSystemThemeChange)
+      return () =>
+        mediaQuery.removeEventListener('change', handleSystemThemeChange)
+    }
+
+    mediaQuery.addListener(handleSystemThemeChange)
+    return () => mediaQuery.removeListener(handleSystemThemeChange)
+  }, [])
 
   const toggleTheme = () => {
     setTheme((prevTheme) => (prevTheme === 'dark' ? 'light' : 'dark'))

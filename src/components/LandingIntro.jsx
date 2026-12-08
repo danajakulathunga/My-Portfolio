@@ -91,8 +91,9 @@ function paintThemeBackground(
   ctx.fillStyle = blueGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle low-opacity home_img.png portrait centered behind the name
+  // Subtle low-opacity home_img.png portrait centered behind the name (desktop/tablet only)
   if (
+    width >= 768 &&
     portraitImg &&
     portraitImg.complete &&
     portraitImg.naturalWidth > 0 &&
@@ -764,6 +765,7 @@ function drawHeroSword(ctx, tipX, tipY, angle, length, alpha = 1) {
 function LandingIntro({ onComplete }) {
   const { isDark } = useTheme();
   const isLight = !isDark;
+  const overlayRef = useRef(null);
   const canvasRef = useRef(null);
   const completedRef = useRef(false);
   const [phaseClass, setPhaseClass] = useState("");
@@ -833,8 +835,26 @@ function LandingIntro({ onComplete }) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    const getViewportSize = () => {
+      const overlay = overlayRef.current;
+      const w = Math.max(
+        1,
+        Math.round(overlay?.clientWidth || window.innerWidth),
+      );
+      const h = Math.max(
+        1,
+        Math.round(
+          overlay?.clientHeight ||
+            window.visualViewport?.height ||
+            window.innerHeight,
+        ),
+      );
+      return { w, h };
+    };
+
+    const initialSize = getViewportSize();
+    let width = initialSize.w;
+    let height = initialSize.h;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const portraitImg = new Image();
@@ -851,8 +871,9 @@ function LandingIntro({ onComplete }) {
     const trailPoints = [];
 
     const setupBuffers = (rebuildMesh = true) => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const size = getViewportSize();
+      width = size.w;
+      height = size.h;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.floor(width * dpr);
@@ -923,6 +944,7 @@ function LandingIntro({ onComplete }) {
       }
     };
     window.addEventListener("resize", handleResize);
+    window.visualViewport?.addEventListener("resize", handleResize);
 
     const spawnSlashSparks = (x, y, count, burst = false) => {
       for (let i = 0; i < count; i += 1) {
@@ -1265,11 +1287,13 @@ function LandingIntro({ onComplete }) {
       isDisposed = true;
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", handleResize);
+      window.visualViewport?.removeEventListener("resize", handleResize);
     };
   }, [finishIntro, isLight]);
 
   return (
     <div
+      ref={overlayRef}
       className={`landing-intro-overlay ${phaseClass}`.trim()}
       role="region"
       aria-label="Welcome — Dhanaja V. Kulathunga"
