@@ -528,7 +528,14 @@ main {
 
 @media (max-width: 768px) {
   .section {
-    padding: 3rem 0;
+    padding: 2.25rem 0;
+  }
+
+  .animate-section {
+    transform: translateY(18px);
+    transition:
+      opacity 0.42s ease-out,
+      transform 0.42s ease-out;
   }
 
   main {
