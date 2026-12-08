@@ -41,7 +41,7 @@ function Experience() {
           </p>
         </div>
 
-        <article className="experience-card">
+        <article id="experience-gamage-recruiters" className="experience-card">
           <div className="experience-card-glow" aria-hidden="true" />
 
           <div className="experience-header-row">

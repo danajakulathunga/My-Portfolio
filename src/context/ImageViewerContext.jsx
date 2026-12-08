@@ -7,12 +7,12 @@ export function ImageViewerProvider({ children }) {
   const [zoom, setZoom] = useState(1);
   const lastTriggerRef = useRef({ element: null, scrollY: 0 });
 
-  const openImage = useCallback((src, alt = "", triggerEl = null) => {
+  const openImage = useCallback((src, alt = "", triggerEl = null, meta = null) => {
     lastTriggerRef.current = {
       element: triggerEl,
       scrollY: window.scrollY,
     };
-    setImage({ src, alt });
+    setImage({ src, alt, meta });
     setZoom(1);
   }, []);
 

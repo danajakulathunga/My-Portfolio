@@ -110,7 +110,7 @@ function Contact() {
 
         <div className="contact-shell">
           {/* Left Studio Info Panel */}
-          <aside className="contact-info-panel">
+          <aside id="contact-info-card" className="contact-info-panel">
             <h3 className="contact-info-heading">
               Let&apos;s build something impactful together.
             </h3>
@@ -166,7 +166,12 @@ function Contact() {
           </aside>
 
           {/* Right Interactive Form Panel */}
-          <form className="contact-form" onSubmit={handleSubmit} noValidate>
+          <form
+            id="contact-form-card"
+            className="contact-form"
+            onSubmit={handleSubmit}
+            noValidate
+          >
             <div className="form-field">
               <label htmlFor="name">Name</label>
               <input

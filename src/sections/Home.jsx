@@ -1,8 +1,10 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import { FaWhatsapp } from "react-icons/fa";
 import homeImg from "../assets/home_img.png";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { useTypewriter } from "../hooks/useTypewriter";
 import { triggerSectionAnimation } from "../utils/animationUtils";
+import { scrollToTarget } from "../utils/routeUtils";
 import { projectsData } from "../data/projectsData";
 import { achievementsData } from "../data/achievementsData";
 
@@ -63,26 +65,22 @@ const HERO_SOCIAL_LINKS = [
 ];
 
 function Home() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { ref: sectionRef, animateClass } = useSectionAnimation({
     threshold: 0.15,
     rootMargin: "0px",
   });
   const animatedRole = useTypewriter(HERO_ROLES, 90, 45, 2000);
 
-  const scrollToSection = (sectionId) => (event) => {
+  const navigateToSection = (sectionId, routePath) => (event) => {
     event.preventDefault();
-    const target = document.getElementById(sectionId);
-    if (!target) return;
-
     triggerSectionAnimation(sectionId);
-
-    const navbar = document.querySelector(".navbar");
-    const navHeight = navbar?.offsetHeight || 0;
-    const extra = window.matchMedia("(max-width: 768px)").matches ? 18 : 10;
-    const offset = navHeight + extra;
-    const y = target.getBoundingClientRect().top + window.scrollY - offset;
-
-    window.scrollTo({ top: y, behavior: "smooth" });
+    if (location.pathname !== routePath) {
+      navigate(routePath);
+    } else {
+      scrollToTarget(sectionId, "smooth");
+    }
   };
 
   return (
@@ -132,9 +130,9 @@ function Home() {
 
           <div className="hero-actions">
             <a
-              href="#contact"
+              href="/contact"
               className="hero-btn hero-btn--primary"
-              onClick={scrollToSection("contact")}
+              onClick={navigateToSection("contact", "/contact")}
             >
               <span>Get in Touch</span>
               <svg
@@ -154,8 +152,8 @@ function Home() {
             </a>
 
             <a
-              href="#projects"
-              onClick={scrollToSection("projects")}
+              href="/projects"
+              onClick={navigateToSection("projects", "/projects")}
               className="hero-btn hero-btn--secondary"
               title="View My Projects"
             >
@@ -244,8 +242,8 @@ function Home() {
 
             {/* Floating stat badges using real portfolio counts */}
             <a
-              href="#projects"
-              onClick={scrollToSection("projects")}
+              href="/projects"
+              onClick={navigateToSection("projects", "/projects")}
               className="hero-stat-card hero-stat-card--left"
               aria-label={`${projectsData.length}+ Projects — View projects`}
             >
@@ -256,8 +254,8 @@ function Home() {
             </a>
 
             <a
-              href="#achievements"
-              onClick={scrollToSection("achievements")}
+              href="/qualifications"
+              onClick={navigateToSection("achievements", "/qualifications")}
               className="hero-stat-card hero-stat-card--right"
               aria-label={`${achievementsData.length}+ Certifications — View achievements`}
             >

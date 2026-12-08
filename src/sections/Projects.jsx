@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaBriefcase,
   FaLayerGroup,
@@ -6,19 +7,40 @@ import {
   FaPalette,
   FaThLarge,
 } from "react-icons/fa";
-import { projectsData } from "../data/projectsData";
+import {
+  PROJECT_SLUG_BY_CATEGORY,
+  projectsData,
+} from "../data/projectsData";
 import ProjectActionButtons from "../components/ProjectActionButtons";
-import ProjectScreenshots from "../pages/ProjectScreenshots";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
+import { resolveRouteTarget } from "../utils/routeUtils";
 import "../styles/project-screenshots.css";
 
 function Projects() {
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [mediaModal, setMediaModal] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const resolved = resolveRouteTarget(location.pathname, location.hash);
+  const [localCategory, setLocalCategory] = useState("all");
   const { ref: sectionRef, animateClass } = useSectionAnimation({
     threshold: 0.15,
     rootMargin: "0px",
   });
+
+  const selectedCategory =
+    resolved.projectCategory ||
+    (resolved.modalProject &&
+    localCategory !== "all" &&
+    resolved.modalProject.category !== localCategory
+      ? "all"
+      : localCategory);
+
+  const handleCategoryChange = (categoryValue) => {
+    setLocalCategory(categoryValue);
+    const slug = PROJECT_SLUG_BY_CATEGORY[categoryValue] || "all";
+    navigate(slug === "all" ? "/projects" : `/projects/category/${slug}`, {
+      state: { skipScroll: true },
+    });
+  };
 
   const filterOptions = useMemo(() => {
     const counts = projectsData.reduce(
@@ -70,7 +92,13 @@ function Projects() {
   }, [selectedCategory]);
 
   const handleScreenshotsClick = (project) => {
-    setMediaModal({ projectId: project.id, mode: "screenshots" });
+    navigate(`/projects/${project.slug}`, { state: { skipScroll: true } });
+  };
+
+  const handleVideoClick = (project) => {
+    navigate(`/projects/${project.slug}?mode=video`, {
+      state: { skipScroll: true },
+    });
   };
 
   return (
@@ -107,7 +135,7 @@ function Projects() {
                 aria-selected={isActive}
                 className={`projects-filter-tab ${isActive ? "is-active" : ""}`}
                 style={{ "--filter-accent": option.accent }}
-                onClick={() => setSelectedCategory(option.value)}
+                onClick={() => handleCategoryChange(option.value)}
               >
                 <span className="projects-filter-tab-content">
                   <CategoryIcon
@@ -134,6 +162,7 @@ function Projects() {
             <article
               key={project.id}
               id={`project-card-${project.id}`}
+              data-slug={project.slug}
               className="project-card"
             >
               {/* Sculpted organic background accent wave */}
@@ -189,18 +218,13 @@ function Projects() {
                   {project.video ? (
                     <div
                       className="project-video-trigger"
-                      onClick={() =>
-                        setMediaModal({ projectId: project.id, mode: "video" })
-                      }
+                      onClick={() => handleVideoClick(project)}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          setMediaModal({
-                            projectId: project.id,
-                            mode: "video",
-                          });
+                          handleVideoClick(project);
                         }
                       }}
                       aria-label={`Play ${project.title} demo video`}
@@ -283,7 +307,7 @@ function Projects() {
                   key={option.value}
                   type="button"
                   className={`projects-indicator-dash ${isActive ? "is-active" : ""}`}
-                  onClick={() => setSelectedCategory(option.value)}
+                  onClick={() => handleCategoryChange(option.value)}
                   aria-label={`Show ${option.label}`}
                   title={option.label}
                 />
@@ -292,14 +316,6 @@ function Projects() {
           </div>
         </div>
       </div>
-
-      {mediaModal && (
-        <ProjectScreenshots
-          projectId={mediaModal.projectId}
-          initialMode={mediaModal.mode}
-          onClose={() => setMediaModal(null)}
-        />
-      )}
     </section>
   );
 }

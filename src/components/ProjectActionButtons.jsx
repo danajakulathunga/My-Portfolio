@@ -11,6 +11,7 @@ function ProjectActionButtons({ project, onScreenshotsClick, showGithub = true }
     <div className="project-actions">
       {showGithub && (
         <button
+          type="button"
           className="action-button github-button"
           onClick={handleGithubClick}
           title="View GitHub Repository"
@@ -20,6 +21,7 @@ function ProjectActionButtons({ project, onScreenshotsClick, showGithub = true }
         </button>
       )}
       <button
+        type="button"
         className="action-button screenshots-button"
         onClick={() => onScreenshotsClick(project)}
         title="View Project Gallery"

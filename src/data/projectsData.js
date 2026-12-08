@@ -97,6 +97,7 @@ import InterUI01_9 from "../assets/images/projects/Inter_UI01/9.png";
 export const projectsData = [
   {
     id: 1,
+    slug: "westernbliss",
     title:
       "“WesternBliss” Event management System For Wedding (Vendor Management)",
     description:
@@ -112,6 +113,7 @@ export const projectsData = [
   },
   {
     id: 2,
+    slug: "hungerrush",
     title: '"HungerRush” Food Delivery Mobile App (UI Designing)',
     description:
       "Designed a user-friendly and visually appealing mobile UI for a food delivery app, enabling smooth navigation, easy ordering, order tracking, and user authentication.",
@@ -142,6 +144,7 @@ export const projectsData = [
   },
   {
     id: 3,
+    slug: "signin-signup-ui",
     title: "SignIn/Signup UI Design",
     description:
       "Designed a clean and modern Sign In / Sign Up user interface using Figma, focusing on usability, visual consistency, and a smooth onboarding experience for users.",
@@ -152,6 +155,7 @@ export const projectsData = [
   },
   {
     id: 4,
+    slug: "todo-list-web-app",
     title: "To-Do List Web App",
     description:
       "Developed a simple, user-friendly To-Do List web app that helps users manage tasks efficiently with real-time tracking and a clean, responsive design.",
@@ -163,6 +167,7 @@ export const projectsData = [
   },
   {
     id: 5,
+    slug: "prime-budget",
     title: "“Prime Budget” Finance Tracker Mobile App",
     description:
       "Designed and developed a mobile app for managing personal finances, enabling users to track income, expenses, savings, and budget goals with clear visual insights.",
@@ -194,6 +199,7 @@ export const projectsData = [
   },
   {
     id: 6,
+    slug: "event-management-ui",
     title: "UI/UX Assessment – Event Management System",
     description:
       "Designed four UI/UX pages for an Event Management System, enabling event discovery, detailed views, performance overviews, and attendee insights to support smarter planning decisions.",
@@ -204,6 +210,7 @@ export const projectsData = [
   },
   {
     id: 7,
+    slug: "contactone",
     title: "“ContactOne” Mobile Contacts Management",
     description:
       "Developed ContactOne, a Flutter-based contacts app featuring full CRUD, smart search, CSV import/export, duplicate detection, calling, messaging, animations, and dark/light mode support.",
@@ -217,6 +224,7 @@ export const projectsData = [
   },
   {
     id: 8,
+    slug: "document-approval-ui",
     title: "UI/UX Assessment 2 - Web-based document approval system's UI.",
     description:
       "The system provides a simple, intuitive UI/UX for managing document approvals with easy navigation across three main pages and a clear user workflow.",
@@ -228,6 +236,7 @@ export const projectsData = [
   },
   {
     id: 9,
+    slug: "unisphere",
     title: "UniSphere – Smart Campus Management System",
     description:
       "Developed a full-stack smart campus platform streamlining university operations through role-based access, real-time resource bookings, QR attendance, and maintenance ticketing.",
@@ -248,6 +257,7 @@ export const projectsData = [
   },
   {
     id: 10,
+    slug: "learnly",
     title: "“Learnly” AI Learning Platform – UI/UX Design",
     description:
       "Designed an intuitive landing page, complete authentication flow, and interactive Figma prototypes for the Learnly AI learning platform during my internship.",
@@ -268,3 +278,31 @@ export const projectsData = [
     ],
   },
 ];
+
+export const PROJECT_CATEGORY_BY_SLUG = {
+  all: "all",
+  web: "Full Stack Web Application",
+  "full-stack": "Full Stack Web Application",
+  mobile: "Mobile Application",
+  ui: "UI Designs",
+  "ui-designs": "UI Designs",
+};
+
+export const PROJECT_SLUG_BY_CATEGORY = {
+  all: "all",
+  "Full Stack Web Application": "web",
+  "Mobile Application": "mobile",
+  "UI Designs": "ui",
+};
+
+export function findProjectBySlugOrId(slugOrId) {
+  if (slugOrId === undefined || slugOrId === null) return undefined;
+  const normalized = String(slugOrId).trim().toLowerCase();
+  const bySlug = projectsData.find((p) => p.slug.toLowerCase() === normalized);
+  if (bySlug) return bySlug;
+  const numericId = Number(normalized);
+  if (!Number.isNaN(numericId)) {
+    return projectsData.find((p) => p.id === numericId);
+  }
+  return undefined;
+}
