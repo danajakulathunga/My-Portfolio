@@ -1,13 +1,28 @@
 import { useImageViewer } from '../context/ImageViewerContext'
-import { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { resolveRouteTarget } from '../utils/routeUtils'
 import '../styles/image-fullpage-viewer.css'
 
 function ImageFullpageViewer() {
   const { image, closeImage, zoom, updateZoom } = useImageViewer()
+  const location = useLocation()
+  const navigate = useNavigate()
   const containerRef = useRef(null)
   const imgRef = useRef(null)
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
+
+  const handleClose = useCallback(() => {
+    closeImage()
+    const resolved = resolveRouteTarget(location.pathname, location.hash)
+    if (resolved.modalCert) {
+      const basePath = location.pathname.startsWith('/achievements')
+        ? '/achievements'
+        : '/qualifications'
+      navigate(basePath, { replace: true, state: { skipScroll: true } })
+    }
+  }, [closeImage, location.hash, location.pathname, navigate])
 
   // Handle mouse wheel zoom
   useEffect(() => {
@@ -42,7 +57,7 @@ function ImageFullpageViewer() {
       e.target === e.currentTarget ||
       e.target.classList.contains("fullpage-viewer-container")
     ) {
-      closeImage();
+      handleClose();
     }
   };
 
@@ -58,7 +73,7 @@ function ImageFullpageViewer() {
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        closeImage();
+        handleClose();
       } else if (
         ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", " "].includes(
           e.key,
@@ -82,7 +97,7 @@ function ImageFullpageViewer() {
       window.removeEventListener("wheel", preventBgScroll);
       window.removeEventListener("touchmove", preventBgScroll);
     };
-  }, [image, closeImage]);
+  }, [image, handleClose]);
 
   if (!image) return null
 
@@ -110,7 +125,7 @@ function ImageFullpageViewer() {
       <button
         type="button"
         className="fullpage-viewer-close"
-        onClick={closeImage}
+        onClick={handleClose}
         aria-label="Close image viewer"
         title="Press Esc to close"
       >

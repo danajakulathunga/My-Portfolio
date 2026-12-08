@@ -1,10 +1,10 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
 import { FaGithub, FaPlay } from "react-icons/fa";
 import { MdPhotoLibrary } from "react-icons/md";
-import { projectsData } from "../data/projectsData";
+import { findProjectBySlugOrId, projectsData } from "../data/projectsData";
 import { useImageViewer } from "../context/ImageViewerContext";
 import "../styles/project-screenshots.css";
 
@@ -13,27 +13,42 @@ function ProjectScreenshots({
   initialMode = "screenshots",
   onClose,
 }) {
-  const { id } = useParams();
+  const { id, slug } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { openImage } = useImageViewer();
-  const projectId = Number(propProjectId ?? id);
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
   const videoRef = useRef(null);
 
-  const project = useMemo(
-    () => projectsData.find((p) => p.id === projectId),
-    [projectId],
-  );
+  const project = useMemo(() => {
+    if (propProjectId !== undefined && propProjectId !== null) {
+      return projectsData.find((p) => p.id === Number(propProjectId));
+    }
+    return findProjectBySlugOrId(slug ?? id);
+  }, [propProjectId, slug, id]);
+
+  const queryMode = searchParams.get("mode");
+  const resolvedInitialMode = queryMode || initialMode;
+
   const images = useMemo(() => {
     if (!project) return [];
     return project.screenshots?.length ? project.screenshots : [project.image];
   }, [project]);
 
   const [mode, setMode] = useState(() =>
-    initialMode === "video" && project?.video ? "video" : "screenshots",
+    resolvedInitialMode === "video" && project?.video ? "video" : "screenshots",
   );
   const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    setIndex(0);
+    setMode(
+      resolvedInitialMode === "video" && project?.video
+        ? "video"
+        : "screenshots",
+    );
+  }, [project?.id, project?.video, resolvedInitialMode]);
 
   // Video player state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -72,7 +87,10 @@ function ProjectScreenshots({
       return;
     }
     const targetId = project ? `project-card-${project.id}` : "projects";
-    navigate("/", { state: { scrollTo: targetId, instant: true } });
+    navigate("/projects", {
+      state: { scrollTo: targetId, instant: true },
+      replace: true,
+    });
   }, [navigate, onClose, project]);
 
   const switchToVideo = useCallback(() => {
@@ -82,7 +100,10 @@ function ProjectScreenshots({
     setIsPlaying(false);
     setDetectedHasAudio(true);
     setMode("video");
-  }, [project]);
+    if (!onClose) {
+      setSearchParams({ mode: "video" }, { replace: true });
+    }
+  }, [onClose, project, setSearchParams]);
 
   const switchToScreenshots = useCallback(() => {
     if (videoRef.current) {
@@ -90,7 +111,10 @@ function ProjectScreenshots({
     }
     setIsPlaying(false);
     setMode("screenshots");
-  }, []);
+    if (!onClose) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [onClose, setSearchParams]);
 
   const togglePlayPause = useCallback(() => {
     const video = videoRef.current;

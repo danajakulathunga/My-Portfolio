@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaAndroid,
   FaBriefcase,
@@ -31,6 +32,7 @@ import {
 import aboutImg from "../assets/about_img.png";
 import cvPdf from "../assets/my_CV/my_cv.pdf";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
+import { resolveRouteTarget } from "../utils/routeUtils";
 
 const ABOUT_TABS = [
   { id: "about", label: "About" },
@@ -41,6 +43,7 @@ const ABOUT_TABS = [
 const EDUCATION_HIGHLIGHTS = [
   {
     number: "01",
+    slug: "sliit-bsc-it",
     period: "2023 – 2027",
     title: "Higher Education",
     detail: "BSc (Hons) in IT Specializing in Information Technology",
@@ -48,6 +51,7 @@ const EDUCATION_HIGHLIGHTS = [
   },
   {
     number: "02",
+    slug: "gce-al",
     period: "2023",
     title: "GCE Advanced Level (A/L) – Commerce Stream with ICT",
     detail: null,
@@ -55,6 +59,7 @@ const EDUCATION_HIGHLIGHTS = [
   },
   {
     number: "03",
+    slug: "gce-ol",
     period: "2019",
     title: "GCE Ordinary Level (O/L)",
     detail: null,
@@ -143,12 +148,32 @@ const SKILL_CATEGORIES = [
 ];
 
 function About() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { ref: sectionRef, animateClass } = useSectionAnimation({
     threshold: 0.08,
     rootMargin: "0px 0px -6% 0px",
   });
-  const [activeTab, setActiveTab] = useState("about");
-  const [activeSkillSetId, setActiveSkillSetId] = useState("all");
+  const resolved = resolveRouteTarget(location.pathname, location.hash);
+  const [localTab, setLocalTab] = useState("about");
+  const [localSkillSetId, setLocalSkillSetId] = useState("all");
+
+  const activeTab = resolved.aboutTab || localTab;
+  const activeSkillSetId = resolved.skillCategory || localSkillSetId;
+
+  const handleAboutTabChange = (tabId) => {
+    setLocalTab(tabId);
+    navigate(tabId === "about" ? "/profile" : `/profile/${tabId}`, {
+      state: { skipScroll: true },
+    });
+  };
+
+  const handleSkillCategoryChange = (categoryId) => {
+    setLocalSkillSetId(categoryId);
+    navigate(categoryId === "all" ? "/skills" : `/skills/${categoryId}`, {
+      state: { skipScroll: true },
+    });
+  };
   const allSkillsOption = {
     id: "all",
     title: "All Skills",
@@ -311,7 +336,7 @@ function About() {
                     aria-selected={isActive}
                     aria-controls={`about-tabpanel-${tab.id}`}
                     className={`about-tab-btn ${isActive ? "is-active" : ""}`}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => handleAboutTabChange(tab.id)}
                   >
                     {tab.label}
                   </button>
@@ -368,7 +393,11 @@ function About() {
 
                 <div className="about-edu-list">
                   {EDUCATION_HIGHLIGHTS.map((edu) => (
-                    <article key={edu.number} className="about-edu-card">
+                    <article
+                      key={edu.number}
+                      id={`about-edu-card-${edu.slug}`}
+                      className="about-edu-card"
+                    >
                       <div className="about-edu-icon" aria-hidden="true">
                         <FaGraduationCap />
                       </div>
@@ -402,7 +431,7 @@ function About() {
                 <span className="about-kicker">Experience</span>
                 <h3 className="about-heading">Industry &amp; Design Work</h3>
 
-                <article className="about-exp-card">
+                <article id="about-experience-card" className="about-exp-card">
                   <div className="about-exp-header">
                     <div className="about-exp-role-row">
                       <span className="about-exp-icon" aria-hidden="true">
@@ -458,7 +487,7 @@ function About() {
         </div>
 
         {/* Sub-topic 2: Technical Skills — Set-Based Interactive Card Grid */}
-        <div className="profile-subblock skills-showcase-block">
+        <div id="skills" className="profile-subblock skills-showcase-block">
           <div className="skills-showcase-header">
             <div className="profile-subtopic-header">
               <span
@@ -491,7 +520,7 @@ function About() {
                   aria-selected={isActive}
                   className={`skills-set-tab ${isActive ? "is-active" : ""}`}
                   style={{ "--set-accent": group.accent }}
-                  onClick={() => setActiveSkillSetId(group.id)}
+                  onClick={() => handleSkillCategoryChange(group.id)}
                 >
                   <span className="skills-set-tab-content">
                     <CategoryIcon
@@ -527,9 +556,15 @@ function About() {
                   donutCircumference * (1 - skill.percent / 100);
                 const donutGradId = `skillCardDonut-${activeSkillSet.id}-${idx}`;
 
+                const skillSlug = skill.name
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/(^-|-$)/g, "");
+
                 return (
                   <article
                     key={`${activeSkillSet.id}-${skill.name}`}
+                    id={`skill-card-${skillSlug}`}
                     tabIndex={0}
                     className="skill-showcase-card"
                     style={{
@@ -607,7 +642,7 @@ function About() {
                     key={group.id}
                     type="button"
                     className={`skills-indicator-dash ${isActive ? "is-active" : ""}`}
-                    onClick={() => setActiveSkillSetId(group.id)}
+                    onClick={() => handleSkillCategoryChange(group.id)}
                     aria-label={`Show ${group.title}`}
                     title={group.title}
                   />

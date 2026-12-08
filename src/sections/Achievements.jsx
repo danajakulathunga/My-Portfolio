@@ -1,36 +1,36 @@
+import { useLocation, useNavigate } from "react-router-dom";
 import { FaAward, FaCheckCircle, FaGraduationCap } from "react-icons/fa";
-import { achievementsData } from "../data/achievementsData";
+import {
+  achievementsData,
+  educationData,
+  getAchievementImageUrl,
+} from "../data/achievementsData";
+import { useImageViewer } from "../context/ImageViewerContext";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 
-const EDUCATION_ITEMS = [
-  {
-    number: "01",
-    period: "2019",
-    title: "GCE Ordinary Level (O/L)",
-    institution: "Defense Services College, Colombo 02",
-    detail: null,
-  },
-  {
-    number: "02",
-    period: "2023",
-    title: "GCE Advanced Level (A/L) – Commerce Stream with ICT",
-    institution: "Defense Services College, Colombo 02",
-    detail: null,
-  },
-  {
-    number: "03",
-    period: "2023 - 2027",
-    title: "Higher Education",
-    detail: "BSc (Hons) in IT Specializing in Information Technology",
-    institution: "Sri Lanka Institute of Information Technology (SLIIT)",
-  },
-];
-
 function Achievements() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { openImage } = useImageViewer();
   const { ref: sectionRef, animateClass } = useSectionAnimation({
     threshold: 0.08,
     rootMargin: "0px",
   });
+
+  const handleViewCertificate = (cert, triggerEl = null) => {
+    openImage(
+      getAchievementImageUrl(cert.image),
+      cert.title,
+      triggerEl,
+      { certSlug: cert.slug },
+    );
+    const basePath = location.pathname.startsWith("/achievements")
+      ? "/achievements"
+      : "/qualifications";
+    navigate(`${basePath}/${cert.slug}`, {
+      state: { skipScroll: true, modalOpened: true },
+    });
+  };
 
   return (
     <section
@@ -50,7 +50,7 @@ function Achievements() {
         </div>
 
         {/* Sub-topic 1: Education */}
-        <div className="qualifications-subblock">
+        <div id="qualifications-education" className="qualifications-subblock">
           <div className="qualifications-subtopic-header">
             <span className="qualifications-subtopic-icon" aria-hidden="true">
               <FaGraduationCap />
@@ -59,8 +59,13 @@ function Achievements() {
           </div>
 
           <div className="education-timeline-grid">
-            {EDUCATION_ITEMS.map((edu) => (
-              <article key={edu.number} className="education-card">
+            {educationData.map((edu) => (
+              <article
+                key={edu.number}
+                id={`education-card-${edu.slug}`}
+                data-slug={edu.slug}
+                className="education-card"
+              >
                 <div className="education-card-top">
                   <span className="education-index">{edu.number}</span>
                   <span className="education-period-pill">{edu.period}</span>
@@ -76,7 +81,7 @@ function Achievements() {
         </div>
 
         {/* Sub-topic 2: Certifications — Large Framed Gallery Showcase */}
-        <div className="qualifications-subblock">
+        <div id="qualifications-certifications" className="qualifications-subblock">
           <div className="qualifications-subtopic-header">
             <span
               className="qualifications-subtopic-icon qualifications-subtopic-icon--blue"
@@ -89,7 +94,12 @@ function Achievements() {
 
           <div className="certifications-grid">
             {achievementsData.map((cert, idx) => (
-              <article key={cert.id} className="certification-card">
+              <article
+                key={cert.id}
+                id={`cert-card-${cert.slug}`}
+                data-slug={cert.slug}
+                className="certification-card"
+              >
                 {/* Soft flowing ribbon & crest glow backdrop (distinct from Project Cards) */}
                 <svg
                   className="certification-card-bg-svg"
@@ -172,14 +182,11 @@ function Achievements() {
 
                   <div className="certification-frame">
                     <img
-                      src={
-                        new URL(
-                          `../assets/images/Achievements/${cert.image}`,
-                          import.meta.url,
-                        ).href
-                      }
+                      src={getAchievementImageUrl(cert.image)}
                       alt={cert.title}
-                      className="certification-image"
+                      className="certification-image no-fullpage"
+                      onClick={(e) => handleViewCertificate(cert, e.currentTarget)}
+                      style={{ cursor: "pointer" }}
                       loading="lazy"
                       decoding="async"
                       sizes="(max-width: 640px) 92vw, (max-width: 1120px) 46vw, 32vw"
@@ -196,12 +203,7 @@ function Achievements() {
                     <button
                       type="button"
                       className="certification-view-btn"
-                      onClick={(e) => {
-                        const img = e.currentTarget
-                          .closest(".certification-card")
-                          ?.querySelector(".certification-image");
-                        if (img) img.click();
-                      }}
+                      onClick={(e) => handleViewCertificate(cert, e.currentTarget)}
                     >
                       <svg
                         className="certification-view-icon"
