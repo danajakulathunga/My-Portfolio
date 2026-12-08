@@ -1,6 +1,12 @@
 import { useState } from "react";
 import emailjs from "@emailjs/browser";
-import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaCode } from "react-icons/fa";
+import {
+  FaCheckCircle,
+  FaCode,
+  FaEnvelope,
+  FaMapMarkerAlt,
+  FaPaperPlane,
+} from "react-icons/fa";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 
 function Contact() {
@@ -217,9 +223,18 @@ function Contact() {
               <p className="field-error contact-feedback">{sendError}</p>
             )}
             {submitted && !sendError && (
-              <p className="form-success contact-feedback">
-                Message sent! I will get back to you soon.
-              </p>
+              <div
+                className="contact-feedback contact-success-banner"
+                role="status"
+                aria-live="polite"
+              >
+                <span className="contact-success-icon" aria-hidden="true">
+                  <FaCheckCircle />
+                </span>
+                <p className="form-success contact-success-text">
+                  Message sent! I will get back to you soon.
+                </p>
+              </div>
             )}
           </form>
         </div>

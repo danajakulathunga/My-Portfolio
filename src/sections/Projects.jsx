@@ -128,7 +128,8 @@ function Projects() {
           })}
         </div>
 
-        <div className="projects-grid">
+        <div className="projects-stage-layout">
+          <div className="projects-grid">
           {filteredProjects.map((project, idx) => (
             <article
               key={project.id}
@@ -268,6 +269,27 @@ function Projects() {
               </div>
             </article>
           ))}
+          </div>
+
+          {/* Right vertical category indicators matching Technical Skills */}
+          <div
+            className="projects-vertical-indicators"
+            aria-label="Quick project category navigation"
+          >
+            {filterOptions.map((option) => {
+              const isActive = selectedCategory === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`projects-indicator-dash ${isActive ? "is-active" : ""}`}
+                  onClick={() => setSelectedCategory(option.value)}
+                  aria-label={`Show ${option.label}`}
+                  title={option.label}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
 
