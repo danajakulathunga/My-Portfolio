@@ -30,7 +30,7 @@ import {
   SiSpringboot,
 } from "react-icons/si";
 import aboutImg from "../assets/about_img.png";
-import cvPdf from "../assets/my_CV/my_cv.pdf";
+import cvPdf from "../assets/my_CV/Dhanaja_Kulathunga_CV.pdf";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { resolveRouteTarget } from "../utils/routeUtils";
 
