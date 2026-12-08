@@ -1,6 +1,6 @@
-import W1 from "../assets/images/projects/W1.png";
+import W1 from "../assets/images/projects/W1.jpg";
 import W1Video from "../assets/images/projects/W1.mp4";
-import W2 from "../assets/images/projects/W2.png";
+import W2 from "../assets/images/projects/W2.jpg";
 import W1_1 from "../assets/images/projects/W1/W1(1).png";
 import W1_2 from "../assets/images/projects/W1/W1(2).png";
 import W1_3 from "../assets/images/projects/W1/W1(3).png";
@@ -83,7 +83,7 @@ import W3_3 from "../assets/images/projects/W3/W3 (3).png";
 import W3_4 from "../assets/images/projects/W3/W3 (4).png";
 import W3_5 from "../assets/images/projects/W3/W3 (5).png";
 
-import InterUI01 from "../assets/images/projects/Inter_UI01.jpeg";
+import InterUI01 from "../assets/images/projects/Inter_UI01.jpg";
 import InterUI01_1 from "../assets/images/projects/Inter_UI01/1.png";
 import InterUI01_2 from "../assets/images/projects/Inter_UI01/2.png";
 import InterUI01_3 from "../assets/images/projects/Inter_UI01/3.png";
