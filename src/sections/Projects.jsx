@@ -13,7 +13,7 @@ import {
 } from "../data/projectsData";
 import ProjectActionButtons from "../components/ProjectActionButtons";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
-import { preloadProjectGallery } from "../utils/preloadUtils";
+import { preloadProjectGallery, preloadVideoStart } from "../utils/preloadUtils";
 import { resolveRouteTarget } from "../utils/routeUtils";
 import "../styles/project-screenshots.css";
 
@@ -222,6 +222,8 @@ function Projects() {
                     <div
                       className="project-video-trigger"
                       onClick={() => handleVideoClick(project)}
+                      onMouseEnter={() => preloadVideoStart(project.video)}
+                      onFocus={() => preloadVideoStart(project.video)}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {

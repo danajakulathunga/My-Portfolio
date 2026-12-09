@@ -6,7 +6,7 @@ import { FaGithub, FaPlay } from "react-icons/fa";
 import { MdPhotoLibrary } from "react-icons/md";
 import { findProjectBySlugOrId, projectsData } from "../data/projectsData";
 import { useImageViewer } from "../context/ImageViewerContext";
-import { preloadImage } from "../utils/preloadUtils";
+import { preloadImage, preloadVideoStart } from "../utils/preloadUtils";
 import "../styles/project-screenshots.css";
 
 function ProjectScreenshots({
@@ -66,6 +66,7 @@ function ProjectScreenshots({
 
   // Video player state
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -112,6 +113,7 @@ function ProjectScreenshots({
     setCurrentTime(0);
     setDuration(0);
     setIsPlaying(false);
+    setIsBuffering(true);
     setDetectedHasAudio(true);
     setMode("video");
     if (!onClose) {
@@ -124,6 +126,7 @@ function ProjectScreenshots({
       videoRef.current.pause();
     }
     setIsPlaying(false);
+    setIsBuffering(false);
     setMode("screenshots");
     if (!onClose) {
       setSearchParams({}, { replace: true });
@@ -185,22 +188,46 @@ function ProjectScreenshots({
         setDetectedHasAudio(false);
       }
     };
-    const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => setIsPlaying(false);
+    const handleCanPlay = () => setIsBuffering(false);
+    const handleWaiting = () => setIsBuffering(true);
+    const handlePlay = () => {
+      setIsPlaying(true);
+      if (video.readyState >= 3) setIsBuffering(false);
+    };
+    const handlePause = () => {
+      setIsPlaying(false);
+      setIsBuffering(false);
+    };
+
+    if (video.readyState < 3) {
+      setIsBuffering(true);
+    }
 
     video.addEventListener("timeupdate", handleTimeUpdate);
     video.addEventListener("loadedmetadata", handleLoadedMetadata);
+    video.addEventListener("canplay", handleCanPlay);
+    video.addEventListener("playing", handleCanPlay);
+    video.addEventListener("waiting", handleWaiting);
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
 
     video
       .play()
-      .then(() => setIsPlaying(true))
-      .catch(() => setIsPlaying(false));
+      .then(() => {
+        setIsPlaying(true);
+        if (video.readyState >= 3) setIsBuffering(false);
+      })
+      .catch(() => {
+        setIsPlaying(false);
+        setIsBuffering(false);
+      });
 
     return () => {
       video.removeEventListener("timeupdate", handleTimeUpdate);
       video.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      video.removeEventListener("canplay", handleCanPlay);
+      video.removeEventListener("playing", handleCanPlay);
+      video.removeEventListener("waiting", handleWaiting);
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
       video.pause();
@@ -361,13 +388,19 @@ function ProjectScreenshots({
                 className="viewer-video-player"
                 onClick={togglePlayPause}
                 muted={!hasAudio || isMuted}
-                preload="metadata"
+                preload="auto"
                 playsInline
               >
                 <track kind="captions" />
               </video>
 
-              {!isPlaying && (
+              {isBuffering && (
+                <div className="viewer-video-buffering" role="status" aria-label="Loading video">
+                  <span className="viewer-video-spinner" aria-hidden="true" />
+                </div>
+              )}
+
+              {!isPlaying && !isBuffering && (
                 <button
                   type="button"
                   className="viewer-video-play-badge"
@@ -657,6 +690,8 @@ function ProjectScreenshots({
                       type="button"
                       className="viewer-action-btn viewer-action-btn--switch"
                       onClick={switchToVideo}
+                      onMouseEnter={() => preloadVideoStart(project.video)}
+                      onFocus={() => preloadVideoStart(project.video)}
                       title="Watch Video Demo"
                       aria-label={`Watch ${project.title} video demo`}
                     >

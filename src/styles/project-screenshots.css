@@ -247,6 +247,39 @@
   box-shadow: 0 18px 38px rgba(37, 99, 235, 0.5);
 }
 
+.viewer-video-buffering {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(9, 14, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.viewer-video-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #f97316;
+  border-right-color: #3b82f6;
+  animation: viewerVideoSpin 0.7s linear infinite;
+}
+
+@keyframes viewerVideoSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .nav-btn {
   position: absolute;
   top: 50%;
