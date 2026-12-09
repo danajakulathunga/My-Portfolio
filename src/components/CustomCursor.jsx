@@ -57,6 +57,9 @@ function CustomCursor() {
     let prevY = -100;
     let isVisible = false;
     let rafId = null;
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let isLight = document.documentElement.dataset.theme === "light";
 
     const trailPoints = [];
     const airWisps = [];
@@ -64,15 +67,25 @@ function CustomCursor() {
     const resizeCanvas = () => {
       if (!canvas || !ctx) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = viewW * dpr;
+      canvas.height = viewH * dpr;
+      canvas.style.width = `${viewW}px`;
+      canvas.style.height = `${viewH}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    const themeObserver = new MutationObserver(() => {
+      isLight = document.documentElement.dataset.theme === "light";
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
     resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("resize", resizeCanvas, { passive: true });
 
     const setVisible = (visible) => {
       if (isVisible === visible) return;
@@ -106,6 +119,12 @@ function CustomCursor() {
       }
     };
 
+    const scheduleAnimate = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
     const handleMouseMove = (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
@@ -118,6 +137,7 @@ function CustomCursor() {
         prevY = mouseY;
         setVisible(true);
       }
+      scheduleAnimate();
     };
 
     const handleMouseOver = (e) => {
@@ -154,6 +174,7 @@ function CustomCursor() {
             warm: i % 2 === 0,
           });
         }
+        scheduleAnimate();
       }
     };
 
@@ -167,14 +188,17 @@ function CustomCursor() {
       sword.classList.remove("hover", "active");
       glow.classList.remove("hover", "active");
       trailPoints.length = 0;
+      airWisps.length = 0;
+      if (ctx) {
+        ctx.clearRect(0, 0, viewW, viewH);
+      }
     };
 
     const drawAirTrail = () => {
       if (!ctx || !canvas) return;
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.clearRect(0, 0, viewW, viewH);
       if (prefersReducedMotion) return;
-
-      const isLight = document.documentElement.dataset.theme === "light";
+      if (trailPoints.length <= 1 && airWisps.length === 0) return;
 
       // Draw tapered aerodynamic wind ribbon along sword blade path
       if (trailPoints.length > 1) {
@@ -258,11 +282,14 @@ function CustomCursor() {
     };
 
     const animate = () => {
-      swordX += (mouseX - swordX) * 0.85;
-      swordY += (mouseY - swordY) * 0.85;
+      rafId = null;
 
-      glowX += (mouseX - glowX) * 0.2;
-      glowY += (mouseY - glowY) * 0.2;
+      // 1:1 instant sword hotspot tracking (zero input lag)
+      swordX = mouseX;
+      swordY = mouseY;
+
+      glowX += (mouseX - glowX) * 0.24;
+      glowY += (mouseY - glowY) * 0.24;
 
       sword.style.transform = `translate3d(${swordX}px, ${swordY}px, 0)`;
       glow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
@@ -300,7 +327,14 @@ function CustomCursor() {
       }
 
       drawAirTrail();
-      rafId = requestAnimationFrame(animate);
+
+      const glowSettled =
+        Math.abs(mouseX - glowX) < 0.25 && Math.abs(mouseY - glowY) < 0.25;
+      const hasActiveTrails = trailPoints.length > 0 || airWisps.length > 0;
+
+      if (!glowSettled || hasActiveTrails) {
+        rafId = requestAnimationFrame(animate);
+      }
     };
 
     document.addEventListener("mousemove", handleMouseMove, { passive: true });
@@ -309,10 +343,9 @@ function CustomCursor() {
     document.addEventListener("mouseup", handleMouseUp);
     document.documentElement.addEventListener("mouseleave", handleMouseLeave);
 
-    rafId = requestAnimationFrame(animate);
-
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      themeObserver.disconnect();
       window.removeEventListener("resize", resizeCanvas);
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseover", handleMouseOver);

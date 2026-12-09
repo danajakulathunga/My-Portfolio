@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaWhatsapp } from "react-icons/fa";
-import homeImg from "../assets/home_img.png";
+import homeImg from "../assets/home_img.webp";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { useTypewriter } from "../hooks/useTypewriter";
 import { triggerSectionAnimation } from "../utils/animationUtils";
@@ -237,6 +237,8 @@ function Home() {
                 src={homeImg}
                 alt="Dhanaja V. Kulathunga"
                 className="hero-portrait-img no-fullpage"
+                fetchPriority="high"
+                decoding="sync"
               />
             </div>
 

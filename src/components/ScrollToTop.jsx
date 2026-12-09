@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const RING_SIZE = 52;
 const RING_STROKE = 3;
@@ -7,7 +7,9 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 function ScrollToTop() {
   const [visible, setVisible] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
+  const progressCircleRef = useRef(null);
+  const btnRef = useRef(null);
   const gradientId = useId();
 
   useEffect(() => {
@@ -22,8 +24,23 @@ function ScrollToTop() {
       const nextProgress =
         docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
 
-      setVisible(scrollTop > 220);
-      setProgress(nextProgress);
+      const nextVisible = scrollTop > 220;
+      const nextComplete = nextProgress >= 0.98;
+
+      if (progressCircleRef.current) {
+        progressCircleRef.current.style.strokeDashoffset = String(
+          RING_CIRCUMFERENCE * (1 - nextProgress),
+        );
+      }
+      if (btnRef.current) {
+        btnRef.current.setAttribute(
+          "aria-label",
+          `Scroll to top (${Math.round(nextProgress * 100)}% scrolled)`,
+        );
+      }
+
+      setVisible((prev) => (prev === nextVisible ? prev : nextVisible));
+      setIsComplete((prev) => (prev === nextComplete ? prev : nextComplete));
     };
 
     const onScrollOrResize = () => {
@@ -46,17 +63,15 @@ function ScrollToTop() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
-  const percent = Math.round(progress * 100);
-
   return (
     <button
+      ref={btnRef}
       type="button"
       className={`scroll-to-top${visible ? " is-visible" : ""}${
-        progress >= 0.98 ? " is-complete" : ""
+        isComplete ? " is-complete" : ""
       }`}
       onClick={handleClick}
-      aria-label={`Scroll to top (${percent}% scrolled)`}
+      aria-label="Scroll to top (0% scrolled)"
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
       title="Back to top"
@@ -82,6 +97,7 @@ function ScrollToTop() {
           strokeWidth={RING_STROKE}
         />
         <circle
+          ref={progressCircleRef}
           className="scroll-to-top-progress"
           cx={RING_SIZE / 2}
           cy={RING_SIZE / 2}
@@ -89,7 +105,7 @@ function ScrollToTop() {
           strokeWidth={RING_STROKE}
           stroke={`url(#${gradientId})`}
           strokeDasharray={RING_CIRCUMFERENCE}
-          strokeDashoffset={dashOffset}
+          strokeDashoffset={RING_CIRCUMFERENCE}
         />
       </svg>
 

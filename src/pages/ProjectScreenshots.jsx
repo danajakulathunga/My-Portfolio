@@ -6,6 +6,7 @@ import { FaGithub, FaPlay } from "react-icons/fa";
 import { MdPhotoLibrary } from "react-icons/md";
 import { findProjectBySlugOrId, projectsData } from "../data/projectsData";
 import { useImageViewer } from "../context/ImageViewerContext";
+import { preloadImage } from "../utils/preloadUtils";
 import "../styles/project-screenshots.css";
 
 function ProjectScreenshots({
@@ -49,6 +50,19 @@ function ProjectScreenshots({
         : "screenshots",
     );
   }, [project?.id, project?.video, resolvedInitialMode]);
+
+  // Preload adjacent slides for zero-latency next/prev switching
+  useEffect(() => {
+    if (mode !== "screenshots" || images.length <= 1) return;
+    const nextIdx = (index + 1) % images.length;
+    const prevIdx = (index - 1 + images.length) % images.length;
+    const next2Idx = (index + 2) % images.length;
+    preloadImage(images[nextIdx], { priority: "high" });
+    preloadImage(images[prevIdx], { priority: "high" });
+    if (images.length > 2) {
+      preloadImage(images[next2Idx], { priority: "low" });
+    }
+  }, [index, images, mode]);
 
   // Video player state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -509,6 +523,7 @@ function ProjectScreenshots({
                 <img
                   src={images[index]}
                   alt={`${project.title} screenshot ${index + 1}`}
+                  decoding="async"
                   onClick={(e) =>
                     openImage(
                       images[index],
@@ -593,6 +608,8 @@ function ProjectScreenshots({
                       src={img}
                       alt={`Thumbnail ${i + 1}`}
                       className="no-fullpage"
+                      loading="lazy"
+                      decoding="async"
                     />
                     <span className="thumbnail-num">{i + 1}</span>
                   </button>

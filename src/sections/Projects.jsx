@@ -13,6 +13,7 @@ import {
 } from "../data/projectsData";
 import ProjectActionButtons from "../components/ProjectActionButtons";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
+import { preloadProjectGallery } from "../utils/preloadUtils";
 import { resolveRouteTarget } from "../utils/routeUtils";
 import "../styles/project-screenshots.css";
 
@@ -164,6 +165,8 @@ function Projects() {
               id={`project-card-${project.id}`}
               data-slug={project.slug}
               className="project-card"
+              onMouseEnter={() => preloadProjectGallery(project)}
+              onFocus={() => preloadProjectGallery(project)}
             >
               {/* Sculpted organic background accent wave */}
               <svg

@@ -7,6 +7,7 @@ import {
 } from "../data/achievementsData";
 import { useImageViewer } from "../context/ImageViewerContext";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
+import { preloadImage } from "../utils/preloadUtils";
 
 function Achievements() {
   const location = useLocation();
@@ -99,6 +100,16 @@ function Achievements() {
                 id={`cert-card-${cert.slug}`}
                 data-slug={cert.slug}
                 className="certification-card"
+                onMouseEnter={() =>
+                  preloadImage(getAchievementImageUrl(cert.image), {
+                    priority: "high",
+                  })
+                }
+                onFocus={() =>
+                  preloadImage(getAchievementImageUrl(cert.image), {
+                    priority: "high",
+                  })
+                }
               >
                 {/* Soft flowing ribbon & crest glow backdrop (distinct from Project Cards) */}
                 <svg

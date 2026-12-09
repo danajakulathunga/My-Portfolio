@@ -23,13 +23,22 @@ function Navbar() {
       : routeNavId;
 
   useEffect(() => {
+    let rafId = null;
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 16);
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const nextScrolled = window.scrollY > 16;
+        setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+      });
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   const handleNavClick = (link) => {
@@ -49,16 +58,20 @@ function Navbar() {
     const resolved = resolveRouteTarget(location.pathname, location.hash);
     if (resolved.isModalRoute) return;
 
+    let rafId = null;
+
     const updateActiveSection = () => {
+      rafId = null;
       let closestId = "home";
       let closestDistance = Infinity;
+      const anchorY = window.innerHeight * 0.25;
 
       NAV_LINKS.forEach((link) => {
         const el = document.getElementById(link.id);
         if (!el) return;
 
         const rect = el.getBoundingClientRect();
-        const distance = Math.abs(rect.top - window.innerHeight * 0.25);
+        const distance = Math.abs(rect.top - anchorY);
 
         if (distance < closestDistance) {
           closestDistance = distance;
@@ -66,16 +79,26 @@ function Navbar() {
         }
       });
 
-      setScrollState({ pathKey, id: closestId });
+      setScrollState((prev) =>
+        prev.pathKey === pathKey && prev.id === closestId
+          ? prev
+          : { pathKey, id: closestId },
+      );
     };
 
-    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(updateActiveSection);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
     if (location.pathname === "/" && !location.hash) {
       updateActiveSection();
     }
 
     return () => {
-      window.removeEventListener("scroll", updateActiveSection);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
     };
   }, [location.pathname, location.hash, pathKey]);
 

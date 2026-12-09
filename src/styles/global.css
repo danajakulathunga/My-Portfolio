@@ -67,6 +67,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
   transition:
     background-color 0.3s ease,
     color 0.3s ease,
@@ -135,16 +140,17 @@ main {
 
 .animate-section {
   opacity: 0;
-  transform: translateY(32px);
+  transform: translate3d(0, 20px, 0);
   transition:
-    opacity 0.75s ease-in-out,
-    transform 0.75s ease-in-out;
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
 .animate-section.in-view {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
