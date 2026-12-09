@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import emailjs from "@emailjs/browser";
 import {
   FaCheckCircle,
@@ -6,6 +7,7 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaPaperPlane,
+  FaTimes,
 } from "react-icons/fa";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 
@@ -21,8 +23,45 @@ function Contact() {
   });
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [isClosingToast, setIsClosingToast] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const toastTimersRef = useRef({ hide: null, remove: null });
+
+  const clearToastTimers = () => {
+    if (toastTimersRef.current.hide) {
+      window.clearTimeout(toastTimersRef.current.hide);
+      toastTimersRef.current.hide = null;
+    }
+    if (toastTimersRef.current.remove) {
+      window.clearTimeout(toastTimersRef.current.remove);
+      toastTimersRef.current.remove = null;
+    }
+  };
+
+  const dismissToast = () => {
+    clearToastTimers();
+    setIsClosingToast(true);
+    toastTimersRef.current.remove = window.setTimeout(() => {
+      setSubmitted(false);
+      setIsClosingToast(false);
+    }, 360);
+  };
+
+  const showSuccessToast = () => {
+    clearToastTimers();
+    setIsClosingToast(false);
+    setSubmitted(true);
+    toastTimersRef.current.hide = window.setTimeout(() => {
+      setIsClosingToast(true);
+      toastTimersRef.current.remove = window.setTimeout(() => {
+        setSubmitted(false);
+        setIsClosingToast(false);
+      }, 360);
+    }, 5000);
+  };
+
+  useEffect(() => () => clearToastTimers(), []);
 
   const validate = () => {
     const newErrors = {};
@@ -40,7 +79,6 @@ function Contact() {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: "" }));
-    setSubmitted(false);
     setSendError("");
   };
 
@@ -78,7 +116,7 @@ function Contact() {
         publicKey,
       );
 
-      setSubmitted(true);
+      showSuccessToast();
       setForm({ name: "", email: "", message: "" });
     } catch (err) {
       const detail = err?.text || err?.message || "Unknown error";
@@ -227,23 +265,36 @@ function Contact() {
             {sendError && (
               <p className="field-error contact-feedback">{sendError}</p>
             )}
-            {submitted && !sendError && (
-              <div
-                className="contact-feedback contact-success-banner"
-                role="status"
-                aria-live="polite"
-              >
-                <span className="contact-success-icon" aria-hidden="true">
-                  <FaCheckCircle />
-                </span>
-                <p className="form-success contact-success-text">
-                  Message sent! I will get back to you soon.
-                </p>
-              </div>
-            )}
           </form>
         </div>
       </div>
+
+      {submitted &&
+        !sendError &&
+        createPortal(
+          <div
+            className={`contact-top-toast${isClosingToast ? " is-closing" : ""}`}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="contact-success-icon" aria-hidden="true">
+              <FaCheckCircle />
+            </span>
+            <p className="form-success contact-success-text">
+              Message sent! I will get back to you soon.
+            </p>
+            <button
+              type="button"
+              className="contact-toast-close"
+              onClick={dismissToast}
+              aria-label="Dismiss notification"
+            >
+              <FaTimes aria-hidden="true" />
+            </button>
+            <span className="contact-toast-progress" aria-hidden="true" />
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }
