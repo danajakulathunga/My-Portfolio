@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import "./index.css";
 import "./styles/global.css";
 import "./styles/navbar.css";
@@ -30,19 +30,29 @@ import ScrollToTop from "./components/ScrollToTop.jsx";
 import CustomCursor from "./components/CustomCursor.jsx";
 import CustomScrollbar from "./components/CustomScrollbar.jsx";
 import FlowBackground from "./components/FlowBackground.jsx";
-import ImageFullpageViewer from "./components/ImageFullpageViewer.jsx";
-import LandingIntro from "./components/LandingIntro.jsx";
-
 import Home from "./sections/Home.jsx";
 import About from "./sections/About.jsx";
 import Projects from "./sections/Projects.jsx";
 import Achievements from "./sections/Achievements.jsx";
 import Experience from "./sections/Experience.jsx";
 import Contact from "./sections/Contact.jsx";
-import ProjectScreenshots from "./pages/ProjectScreenshots.jsx";
+import aboutImg from "./assets/about_img.webp";
+import { projectsData } from "./data/projectsData";
+import {
+  achievementsData,
+  getAchievementImageUrl,
+} from "./data/achievementsData";
+import { preloadImage, preloadImages, scheduleIdle } from "./utils/preloadUtils";
 
+const loadProjectScreenshots = () => import("./pages/ProjectScreenshots.jsx");
+const loadImageFullpageViewer = () =>
+  import("./components/ImageFullpageViewer.jsx");
+
+const ProjectScreenshots = lazy(loadProjectScreenshots);
+const ImageFullpageViewer = lazy(loadImageFullpageViewer);
+
+import LandingIntro from "./components/LandingIntro.jsx";
 import { useClickableImages } from "./hooks/useClickableImages";
-import { getAchievementImageUrl } from "./data/achievementsData";
 import {
   flashCardHighlight,
   resolveRouteTarget,
@@ -94,7 +104,7 @@ function RouteSyncController() {
     const behavior =
       isInitialMount || location.state?.instant ? "instant" : "smooth";
 
-    const timerId = setTimeout(() => {
+    const rafId = requestAnimationFrame(() => {
       if (scrollTargetId) {
         scrollToTarget(scrollTargetId, behavior);
       }
@@ -111,9 +121,9 @@ function RouteSyncController() {
           { certSlug: target.modalCert.slug },
         );
       }
-    }, 50);
+    });
 
-    return () => clearTimeout(timerId);
+    return () => cancelAnimationFrame(rafId);
   }, [
     location.pathname,
     location.search,
@@ -133,6 +143,24 @@ function AppContent() {
       !resolveRouteTarget(window.location.pathname, window.location.hash)
         .isDeepLink,
   );
+
+  useEffect(() => {
+    const cancelIdle = scheduleIdle(() => {
+      loadProjectScreenshots();
+      loadImageFullpageViewer();
+      preloadImage(aboutImg, { priority: "high" });
+      preloadImages(
+        projectsData.map((p) => p.image),
+        { priority: "low" },
+      );
+      preloadImages(
+        achievementsData.map((a) => getAchievementImageUrl(a.image)),
+        { priority: "low" },
+      );
+    }, 600);
+
+    return cancelIdle;
+  }, []);
 
   const mainSections = (
     <>
@@ -156,17 +184,21 @@ function AppContent() {
         <Navbar />
         <main>
           {mainSections}
-          <Routes>
-            <Route path="/projects/category/:category" element={null} />
-            <Route path="/projects/card/:slug" element={null} />
-            <Route path="/projects/:slug" element={<ProjectScreenshots />} />
-            <Route path="/screenshots/:id" element={<ProjectScreenshots />} />
-            <Route path="*" element={null} />
-          </Routes>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/projects/category/:category" element={null} />
+              <Route path="/projects/card/:slug" element={null} />
+              <Route path="/projects/:slug" element={<ProjectScreenshots />} />
+              <Route path="/screenshots/:id" element={<ProjectScreenshots />} />
+              <Route path="*" element={null} />
+            </Routes>
+          </Suspense>
         </main>
         <Footer />
         <ScrollToTop />
-        <ImageFullpageViewer />
+        <Suspense fallback={null}>
+          <ImageFullpageViewer />
+        </Suspense>
       </div>
     </Router>
   );

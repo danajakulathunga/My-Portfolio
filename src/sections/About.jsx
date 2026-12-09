@@ -29,7 +29,7 @@ import {
   SiNextdotjs,
   SiSpringboot,
 } from "react-icons/si";
-import aboutImg from "../assets/about_img.png";
+import aboutImg from "../assets/about_img.webp";
 import cvPdf from "../assets/my_CV/Dhanaja_Kulathunga_CV.pdf";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { resolveRouteTarget } from "../utils/routeUtils";
@@ -285,6 +285,7 @@ function About() {
                   src={aboutImg}
                   alt="Dhanaja V. Kulathunga working on a laptop"
                   className="about-portrait-img no-fullpage"
+                  decoding="async"
                 />
               </div>
 

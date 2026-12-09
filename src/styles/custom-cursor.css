@@ -27,13 +27,24 @@
     z-index: 9999;
   }
 
-  /* Soft ambient aura centered around the blade tip */
+  /* Soft ambient aura centered around the blade tip (GPU-scaled, zero layout reflow) */
   .custom-cursor-glow {
     position: fixed;
     top: 0;
     left: 0;
-    width: 34px;
-    height: 34px;
+    width: 60px;
+    height: 60px;
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: opacity 0.2s ease;
+  }
+
+  .custom-cursor-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     border-radius: 50%;
     background: radial-gradient(
       circle,
@@ -42,20 +53,15 @@
       transparent 75%
     );
     filter: blur(7px);
-    pointer-events: none;
-    z-index: 9998;
-    opacity: 0;
-    will-change: transform, opacity;
+    transform: scale(0.57);
+    will-change: transform;
     transition:
-      width 0.22s ease,
-      height 0.22s ease,
-      background 0.22s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.2s ease;
   }
 
-  .custom-cursor-glow.hover {
-    width: 52px;
-    height: 52px;
+  .custom-cursor-glow.hover::before {
+    transform: scale(0.87);
     background: radial-gradient(
       circle,
       rgba(251, 191, 36, 0.34) 0%,
@@ -65,9 +71,8 @@
     );
   }
 
-  .custom-cursor-glow.active {
-    width: 60px;
-    height: 60px;
+  .custom-cursor-glow.active::before {
+    transform: scale(1);
     background: radial-gradient(
       circle,
       rgba(251, 191, 36, 0.5) 0%,

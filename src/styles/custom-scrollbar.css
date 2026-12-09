@@ -49,6 +49,7 @@
 
 .custom-scrollbar-thumb {
   position: absolute;
+  top: 0;
   left: 0;
   width: 100%;
   min-height: 44px;
@@ -59,6 +60,7 @@
     0 0 8px rgba(37, 99, 235, 0.26);
   cursor: grab;
   touch-action: none;
+  will-change: transform;
   transition:
     background 0.22s ease,
     box-shadow 0.22s ease;

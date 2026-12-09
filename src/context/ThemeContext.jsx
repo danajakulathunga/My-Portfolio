@@ -60,6 +60,13 @@ export const ThemeProvider = ({ children }) => {
   }, [])
 
   const toggleTheme = () => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement
+      root.classList.add('theme-transitioning')
+      window.setTimeout(() => {
+        root.classList.remove('theme-transitioning')
+      }, 320)
+    }
     setTheme((prevTheme) => (prevTheme === 'dark' ? 'light' : 'dark'))
   }
 

@@ -4,14 +4,15 @@ import { createPortal } from "react-dom";
 const EDGE_THRESHOLD_PX = 4;
 
 function CustomScrollbar() {
+  const wrapRef = useRef(null);
   const trackRef = useRef(null);
+  const thumbRef = useRef(null);
   const dragStateRef = useRef(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [metrics, setMetrics] = useState({
+  const metricsRef = useRef({
     visible: false,
     thumbHeightPct: 16,
-    thumbTopPct: 0,
   });
+  const [isDragging, setIsDragging] = useState(false);
 
   const computeMetrics = useCallback((draggingOverride = false) => {
     const html = document.documentElement;
@@ -36,18 +37,32 @@ function CustomScrollbar() {
         : 16;
     const scrollRatio =
       maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
-    const thumbTopPct = scrollRatio * (100 - thumbHeightPct);
 
     const visible =
       !isLocked &&
       scrollable &&
       (draggingOverride || (!isAtTop && !isAtBottom));
 
-    setMetrics({
-      visible,
-      thumbHeightPct,
-      thumbTopPct,
-    });
+    metricsRef.current.visible = visible;
+    metricsRef.current.thumbHeightPct = thumbHeightPct;
+
+    const wrap = wrapRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+
+    if (wrap) {
+      wrap.classList.toggle("is-visible", visible);
+      wrap.setAttribute("aria-hidden", String(!visible));
+    }
+
+    if (thumb && track) {
+      const trackHeight = track.clientHeight || 1;
+      const thumbPx = Math.max(44, (thumbHeightPct / 100) * trackHeight);
+      const usableTrack = Math.max(0, trackHeight - thumbPx);
+      const thumbTopPx = scrollRatio * usableTrack;
+      thumb.style.height = `${thumbHeightPct}%`;
+      thumb.style.transform = `translate3d(0, ${thumbTopPx}px, 0)`;
+    }
   }, []);
 
   useEffect(() => {
@@ -96,7 +111,7 @@ function CustomScrollbar() {
 
       const html = document.documentElement;
       const maxScroll = Math.max(0, html.scrollHeight - window.innerHeight);
-      const thumbPx = (drag.thumbHeightPct / 100) * drag.trackHeight;
+      const thumbPx = Math.max(44, (drag.thumbHeightPct / 100) * drag.trackHeight);
       const usableTrack = Math.max(1, drag.trackHeight - thumbPx);
       const deltaY = clientY - drag.startY;
       const nextScrollTop = Math.min(
@@ -156,7 +171,7 @@ function CustomScrollbar() {
       startY: clientY,
       startScrollTop: window.scrollY || html.scrollTop || 0,
       trackHeight: track.getBoundingClientRect().height,
-      thumbHeightPct: metrics.thumbHeightPct,
+      thumbHeightPct: metricsRef.current.thumbHeightPct,
       prevScrollBehavior,
     };
 
@@ -198,10 +213,9 @@ function CustomScrollbar() {
 
   return createPortal(
     <div
-      className={`custom-scrollbar-wrap${metrics.visible ? " is-visible" : ""}${
-        isDragging ? " is-dragging" : ""
-      }`}
-      aria-hidden={!metrics.visible}
+      ref={wrapRef}
+      className={`custom-scrollbar-wrap${isDragging ? " is-dragging" : ""}`}
+      aria-hidden="true"
     >
       <div
         ref={trackRef}
@@ -209,13 +223,14 @@ function CustomScrollbar() {
         onClick={handleTrackClick}
       >
         <div
+          ref={thumbRef}
           className="custom-scrollbar-thumb"
           role="button"
           tabIndex={-1}
           aria-label="Scroll page"
           style={{
-            height: `${metrics.thumbHeightPct}%`,
-            top: `${metrics.thumbTopPct}%`,
+            height: "16%",
+            transform: "translate3d(0, 0, 0)",
           }}
           onMouseDown={handleThumbMouseDown}
           onTouchStart={handleThumbTouchStart}

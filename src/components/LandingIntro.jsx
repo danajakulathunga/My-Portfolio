@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "../context/ThemeContext";
-import homeImgSrc from "../assets/home_img.png";
+import homeImgSrc from "../assets/home_img.webp";
 
 const FIRST_NAME = "Dhanaja";
 const SECOND_NAME = " V. Kulathunga";

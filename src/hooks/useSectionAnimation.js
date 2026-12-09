@@ -19,8 +19,7 @@ export function useSectionAnimation(options = {}) {
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true)
-        } else if (!isMobile) {
-          setIsVisible(false)
+          observer.disconnect()
         }
       },
       { threshold: effectiveThreshold, rootMargin: effectiveRootMargin }
