@@ -62,8 +62,7 @@ function Navbar() {
 
     const updateActiveSection = () => {
       rafId = null;
-      let closestId = "home";
-      let closestDistance = Infinity;
+      let activeSectionId = NAV_LINKS[0].id;
       const anchorY = window.innerHeight * 0.25;
 
       NAV_LINKS.forEach((link) => {
@@ -71,18 +70,13 @@ function Navbar() {
         if (!el) return;
 
         const rect = el.getBoundingClientRect();
-        const distance = Math.abs(rect.top - anchorY);
-
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestId = link.id;
-        }
+        if (rect.top <= anchorY) activeSectionId = link.id;
       });
 
       setScrollState((prev) =>
-        prev.pathKey === pathKey && prev.id === closestId
+        prev.pathKey === pathKey && prev.id === activeSectionId
           ? prev
-          : { pathKey, id: closestId },
+          : { pathKey, id: activeSectionId },
       );
     };
 
