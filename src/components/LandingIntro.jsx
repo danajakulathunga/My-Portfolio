@@ -7,8 +7,9 @@ const FIRST_NAME = "Dhanaja";
 const SECOND_NAME = " V. Kulathunga";
 const FULL_NAME = `${FIRST_NAME}${SECOND_NAME}`;
 
-const TYPE_START_SEC = 0.14;
-const CHAR_INTERVAL_SEC = 0.068;
+const ASSEMBLY_END_SEC = 3.4;
+const TYPE_START_SEC = ASSEMBLY_END_SEC + 0.14;
+const CHAR_INTERVAL_SEC = 0.058;
 const TYPE_END_SEC = TYPE_START_SEC + FULL_NAME.length * CHAR_INTERVAL_SEC; // ~1.57s
 const HOLD_END_SEC = TYPE_END_SEC + 0.62; // ~2.19s
 const SLASH_END_SEC = HOLD_END_SEC + 0.34; // ~2.53s
@@ -442,6 +443,81 @@ function paintCenteredName(
   ctx.restore();
 }
 
+function buildAssemblyTiles(width, height) {
+  const cols = width < 640 ? 6 : 9;
+  const rows = width < 640 ? 7 : 6;
+  const cellW = width / cols;
+  const cellH = height / rows;
+  const grid = [];
+
+  for (let r = 0; r <= rows; r += 1) {
+    const row = [];
+    for (let c = 0; c <= cols; c += 1) {
+      const edgeX = c === 0 || c === cols;
+      const edgeY = r === 0 || r === rows;
+      row.push({
+        x:
+          c * cellW +
+          (edgeX ? 0 : (Math.random() - 0.5) * cellW * 0.16),
+        y:
+          r * cellH +
+          (edgeY ? 0 : (Math.random() - 0.5) * cellH * 0.18),
+      });
+    }
+    grid.push(row);
+  }
+
+  const tiles = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const pts = [
+        grid[r][c],
+        grid[r][c + 1],
+        grid[r + 1][c + 1],
+        grid[r + 1][c],
+      ];
+      const xs = pts.map((point) => point.x);
+      const ys = pts.map((point) => point.y);
+      const minX = Math.max(0, Math.min(...xs));
+      const minY = Math.max(0, Math.min(...ys));
+      const maxX = Math.min(width, Math.max(...xs));
+      const maxY = Math.min(height, Math.max(...ys));
+      const cx = (minX + maxX) * 0.5;
+      const cy = (minY + maxY) * 0.5;
+      const edge = (r + c) % 4;
+      let startX = cx;
+      let startY = cy;
+
+      if (edge === 0) startX = -cellW * (0.65 + Math.random() * 0.9);
+      if (edge === 1) startX = width + cellW * (0.65 + Math.random() * 0.9);
+      if (edge === 2) startY = -cellH * (0.65 + Math.random() * 0.9);
+      if (edge === 3) startY = height + cellH * (0.65 + Math.random() * 0.9);
+
+      const ringDelay =
+        Math.max(
+          Math.abs((cx - width * 0.5) / Math.max(width * 0.5, 1)),
+          Math.abs((cy - height * 0.5) / Math.max(height * 0.5, 1)),
+        ) * 0.12;
+
+      tiles.push({
+        pts,
+        cx,
+        cy,
+        startX,
+        startY,
+        minX,
+        minY,
+        maxX,
+        maxY,
+        delay: ringDelay * 1.6 + Math.random() * 0.25,
+        duration: 2.2 + Math.random() * 0.5,
+        rotation: (Math.random() - 0.5) * 0.18,
+      });
+    }
+  }
+  return tiles;
+}
+
 function buildShardMesh(width, height) {
   const cols = width < 640 ? 6 : 9;
   const rows = height < 640 ? 5 : 6;
@@ -865,6 +941,7 @@ function LandingIntro({ onComplete }) {
     const sceneCanvas = document.createElement("canvas");
     const sceneCtx = sceneCanvas.getContext("2d");
 
+    let assemblyTiles = [];
     let shards = [];
     let crackLines = [];
     const sparks = [];
@@ -898,6 +975,7 @@ function LandingIntro({ onComplete }) {
       });
 
       if (rebuildMesh) {
+        assemblyTiles = buildAssemblyTiles(width, height);
         shards = buildShardMesh(width, height);
         crackLines = buildCrackLines(width, height);
       }
@@ -1065,6 +1143,73 @@ function LandingIntro({ onComplete }) {
       }
     };
 
+    const drawAssemblyTiles = (elapsed) => {
+      ctx.save();
+      ctx.fillStyle = isLight ? "#f8fafc" : "#060913";
+      ctx.fillRect(0, 0, width, height);
+
+      assemblyTiles.forEach((tile) => {
+        const localTime = clamp01(
+          (elapsed - tile.delay) / tile.duration,
+        );
+        if (localTime <= 0) return;
+
+        const eased = easeInOutQuart(localTime);
+        const dx = tile.startX + (tile.cx - tile.startX) * eased;
+        const dy = tile.startY + (tile.cy - tile.startY) * eased;
+        const scale = 0.86 + eased * 0.14;
+
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.rotate(tile.rotation * (1 - eased));
+        ctx.scale(scale, scale);
+
+        ctx.beginPath();
+        ctx.moveTo(tile.pts[0].x - tile.cx, tile.pts[0].y - tile.cy);
+        ctx.lineTo(tile.pts[1].x - tile.cx, tile.pts[1].y - tile.cy);
+        ctx.lineTo(tile.pts[2].x - tile.cx, tile.pts[2].y - tile.cy);
+        ctx.lineTo(tile.pts[3].x - tile.cx, tile.pts[3].y - tile.cy);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.globalAlpha = 0.72 + eased * 0.28;
+        const sx = Math.max(0, Math.floor(tile.minX * dpr));
+        const sy = Math.max(0, Math.floor(tile.minY * dpr));
+        const sw = Math.min(
+          bgCanvas.width - sx,
+          Math.ceil((tile.maxX - tile.minX) * dpr),
+        );
+        const sh = Math.min(
+          bgCanvas.height - sy,
+          Math.ceil((tile.maxY - tile.minY) * dpr),
+        );
+        if (sw > 0 && sh > 0) {
+          ctx.drawImage(
+            bgCanvas,
+            sx,
+            sy,
+            sw,
+            sh,
+            tile.minX - tile.cx,
+            tile.minY - tile.cy,
+            tile.maxX - tile.minX,
+            tile.maxY - tile.minY,
+          );
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+
+      if (elapsed >= ASSEMBLY_END_SEC - 0.24) {
+        ctx.save();
+        ctx.globalAlpha = clamp01(
+          (elapsed - (ASSEMBLY_END_SEC - 0.24)) / 0.24,
+        );
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
+        ctx.restore();
+      }
+    };
+
     const animate = (now) => {
       if (completedRef.current) return;
 
@@ -1074,8 +1219,11 @@ function LandingIntro({ onComplete }) {
 
       ctx.clearRect(0, 0, width, height);
 
-      // Phase 1: Typing Effect & Full Name Hold (0s -> HOLD_END_SEC)
-      if (elapsed < HOLD_END_SEC) {
+      // Phase 1: Irregular square tiles assemble into the theme-matched background
+      if (elapsed < ASSEMBLY_END_SEC) {
+        drawAssemblyTiles(elapsed);
+      } else if (elapsed < HOLD_END_SEC) {
+        // Phase 2: Typing Effect & Full Name Hold
         ctx.drawImage(bgCanvas, 0, 0, width, height);
 
         const typingElapsed = Math.max(0, elapsed - TYPE_START_SEC);
