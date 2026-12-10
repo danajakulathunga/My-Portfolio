@@ -7,7 +7,7 @@ const FIRST_NAME = "Dhanaja";
 const SECOND_NAME = " V. Kulathunga";
 const FULL_NAME = `${FIRST_NAME}${SECOND_NAME}`;
 
-const ASSEMBLY_END_SEC = 3.4;
+const ASSEMBLY_END_SEC = 2.9;
 const TYPE_START_SEC = ASSEMBLY_END_SEC + 0.14;
 const CHAR_INTERVAL_SEC = 0.058;
 const TYPE_END_SEC = TYPE_START_SEC + FULL_NAME.length * CHAR_INTERVAL_SEC; // ~1.57s
@@ -24,14 +24,7 @@ const easeInOutQuart = (t) =>
   t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-function paintThemeBackground(
-  ctx,
-  width,
-  height,
-  dpr,
-  isLight,
-  portraitImg,
-) {
+function paintThemeBackground(ctx, width, height, dpr, isLight, portraitImg) {
   // Base backdrop matching global.css & Home.jsx
   ctx.fillStyle = isLight ? "#f8fafc" : "#060913";
   ctx.fillRect(0, 0, width, height);
@@ -320,7 +313,10 @@ function paintCenteredName(
   let cursorY = height * 0.5;
 
   if (layout.stacked) {
-    const firstTyped = FIRST_NAME.slice(0, Math.min(visibleCount, FIRST_NAME.length));
+    const firstTyped = FIRST_NAME.slice(
+      0,
+      Math.min(visibleCount, FIRST_NAME.length),
+    );
     const secondStartIdx = FIRST_NAME.length + 1; // skip leading space in stacked mode
     const secondTypedCount = Math.max(0, visibleCount - secondStartIdx);
     const secondTyped = layout.line2Text.slice(0, secondTypedCount);
@@ -341,27 +337,31 @@ function paintCenteredName(
       cursorY = layout.line2Y;
     }
   } else {
-    const firstTyped = FIRST_NAME.slice(0, Math.min(visibleCount, FIRST_NAME.length));
+    const firstTyped = FIRST_NAME.slice(
+      0,
+      Math.min(visibleCount, FIRST_NAME.length),
+    );
     const secondTyped =
       visibleCount > FIRST_NAME.length
         ? SECOND_NAME.slice(0, visibleCount - FIRST_NAME.length)
         : "";
 
     drawWarmText(firstTyped, layout.startX, layout.centerY, layout.firstW);
-    drawMainText(
-      secondTyped,
-      layout.startX + layout.firstW,
-      layout.centerY,
-    );
+    drawMainText(secondTyped, layout.startX + layout.firstW, layout.centerY);
 
     const typedTotalWidth =
       ctx.measureText(firstTyped).width + ctx.measureText(secondTyped).width;
-    cursorX = layout.startX + typedTotalWidth + Math.max(4, layout.fontSize * 0.06);
+    cursorX =
+      layout.startX + typedTotalWidth + Math.max(4, layout.fontSize * 0.06);
     cursorY = layout.centerY;
   }
 
   // Optional metallic light sweep once full name is typed
-  if (sheenProgress >= 0 && sheenProgress <= 1 && visibleCount === FULL_NAME.length) {
+  if (
+    sheenProgress >= 0 &&
+    sheenProgress <= 1 &&
+    visibleCount === FULL_NAME.length
+  ) {
     ctx.save();
     if (layout.stacked) {
       const bandCenter = width * 0.1 + width * 0.8 * sheenProgress;
@@ -456,12 +456,8 @@ function buildAssemblyTiles(width, height) {
       const edgeX = c === 0 || c === cols;
       const edgeY = r === 0 || r === rows;
       row.push({
-        x:
-          c * cellW +
-          (edgeX ? 0 : (Math.random() - 0.5) * cellW * 0.16),
-        y:
-          r * cellH +
-          (edgeY ? 0 : (Math.random() - 0.5) * cellH * 0.18),
+        x: c * cellW + (edgeX ? 0 : (Math.random() - 0.5) * cellW * 0.16),
+        y: r * cellH + (edgeY ? 0 : (Math.random() - 0.5) * cellH * 0.18),
       });
     }
     grid.push(row);
@@ -637,7 +633,10 @@ function buildShardMesh(width, height) {
 
       const cellCenterX = (tl.x + br.x) * 0.5;
       const cellCenterY = (tl.y + br.y) * 0.5;
-      const distCenter = Math.hypot(cellCenterX - centerX, cellCenterY - centerY);
+      const distCenter = Math.hypot(
+        cellCenterX - centerX,
+        cellCenterY - centerY,
+      );
 
       if (distCenter < Math.min(width, height) * 0.34) {
         const mid = {
@@ -672,7 +671,8 @@ function buildCrackLines(width, height) {
   const mainPoints = [];
   for (let i = 0; i <= mainSegments; i += 1) {
     const t = i / mainSegments;
-    const jitter = i === 0 || i === mainSegments ? 0 : (Math.random() - 0.5) * 14;
+    const jitter =
+      i === 0 || i === mainSegments ? 0 : (Math.random() - 0.5) * 14;
     mainPoints.push({
       x: p0x + (p1x - p0x) * t + jitter,
       y: p0y + (p1y - p0y) * t + jitter,
@@ -1149,9 +1149,7 @@ function LandingIntro({ onComplete }) {
       ctx.fillRect(0, 0, width, height);
 
       assemblyTiles.forEach((tile) => {
-        const localTime = clamp01(
-          (elapsed - tile.delay) / tile.duration,
-        );
+        const localTime = clamp01((elapsed - tile.delay) / tile.duration);
         if (localTime <= 0) return;
 
         const eased = easeInOutQuart(localTime);
@@ -1202,9 +1200,7 @@ function LandingIntro({ onComplete }) {
 
       if (elapsed >= ASSEMBLY_END_SEC - 0.24) {
         ctx.save();
-        ctx.globalAlpha = clamp01(
-          (elapsed - (ASSEMBLY_END_SEC - 0.24)) / 0.24,
-        );
+        ctx.globalAlpha = clamp01((elapsed - (ASSEMBLY_END_SEC - 0.24)) / 0.24);
         ctx.drawImage(bgCanvas, 0, 0, width, height);
         ctx.restore();
       }
@@ -1315,8 +1311,14 @@ function LandingIntro({ onComplete }) {
 
           const sx = Math.max(0, Math.floor(shard.minX * dpr));
           const sy = Math.max(0, Math.floor(shard.minY * dpr));
-          const sw = Math.min(sceneCanvas.width - sx, Math.ceil(shard.boxW * dpr));
-          const sh = Math.min(sceneCanvas.height - sy, Math.ceil(shard.boxH * dpr));
+          const sw = Math.min(
+            sceneCanvas.width - sx,
+            Math.ceil(shard.boxW * dpr),
+          );
+          const sh = Math.min(
+            sceneCanvas.height - sy,
+            Math.ceil(shard.boxH * dpr),
+          );
           if (sw > 0 && sh > 0) {
             ctx.drawImage(
               sceneCanvas,
