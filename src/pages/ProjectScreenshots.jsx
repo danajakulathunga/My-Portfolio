@@ -34,12 +34,21 @@ function getAutoQualityId(presets) {
   return fallback;
 }
 
-function PopoverScrollArea({ className = "", children }) {
+function ThemedScrollArea({
+  orientation = "vertical",
+  shellClassName = "",
+  scrollerClassName = "",
+  trackClassName = "",
+  thumbClassName = "",
+  enableHorizontalWheel = false,
+  children,
+}) {
   const scrollRef = useRef(null);
   const trackRef = useRef(null);
   const thumbRef = useRef(null);
   const dragRef = useRef(null);
-  const [isScrollable, setIsScrollable] = useState(false);
+  const axisRef = useRef(null);
+  const [axis, setAxis] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const syncThumb = useCallback(() => {
@@ -48,58 +57,120 @@ function PopoverScrollArea({ className = "", children }) {
     const thumb = thumbRef.current;
     if (!el) return;
 
-    const { scrollTop, clientHeight, scrollHeight } = el;
-    const maxScroll = Math.max(0, scrollHeight - clientHeight);
-    const canScroll = maxScroll > 2;
-    setIsScrollable(canScroll);
+    const maxScrollX = Math.max(0, el.scrollWidth - el.clientWidth);
+    const maxScrollY = Math.max(0, el.scrollHeight - el.clientHeight);
 
-    if (!canScroll || !track || !thumb) return;
+    let nextAxis = null;
+    if (orientation === "horizontal") {
+      if (maxScrollX > 2) nextAxis = "x";
+    } else if (orientation === "vertical") {
+      if (maxScrollY > 2) nextAxis = "y";
+    } else if (maxScrollX > 2) {
+      nextAxis = "x";
+    } else if (maxScrollY > 2) {
+      nextAxis = "y";
+    }
 
-    const trackH = track.clientHeight || 1;
-    const thumbRatio = Math.max(0.18, Math.min(0.75, clientHeight / scrollHeight));
-    const thumbH = Math.max(28, thumbRatio * trackH);
-    const usable = Math.max(1, trackH - thumbH);
-    const top = (scrollTop / maxScroll) * usable;
+    if (axisRef.current !== nextAxis) {
+      axisRef.current = nextAxis;
+      setAxis(nextAxis);
+    }
 
-    thumb.style.height = `${thumbH}px`;
-    thumb.style.transform = `translate3d(0, ${top}px, 0)`;
-  }, []);
+    if (!nextAxis || !track || !thumb) return;
+
+    if (nextAxis === "x") {
+      const trackW = track.clientWidth || 1;
+      const thumbRatio = Math.max(
+        0.16,
+        Math.min(0.75, el.clientWidth / Math.max(1, el.scrollWidth)),
+      );
+      const thumbW = Math.max(32, thumbRatio * trackW);
+      const usable = Math.max(1, trackW - thumbW);
+      const left = (el.scrollLeft / maxScrollX) * usable;
+
+      thumb.style.height = "";
+      thumb.style.width = `${thumbW}px`;
+      thumb.style.transform = `translate3d(${left}px, 0, 0)`;
+    } else {
+      const trackH = track.clientHeight || 1;
+      const thumbRatio = Math.max(
+        0.18,
+        Math.min(0.75, el.clientHeight / Math.max(1, el.scrollHeight)),
+      );
+      const thumbH = Math.max(28, thumbRatio * trackH);
+      const usable = Math.max(1, trackH - thumbH);
+      const top = (el.scrollTop / maxScrollY) * usable;
+
+      thumb.style.width = "";
+      thumb.style.height = `${thumbH}px`;
+      thumb.style.transform = `translate3d(0, ${top}px, 0)`;
+    }
+  }, [orientation]);
 
   useEffect(() => {
-    syncThumb();
+    const rafId = requestAnimationFrame(syncThumb);
     const el = scrollRef.current;
-    if (!el) return undefined;
+    if (!el) return () => cancelAnimationFrame(rafId);
 
     const ro = new ResizeObserver(syncThumb);
     ro.observe(el);
     window.addEventListener("resize", syncThumb, { passive: true });
     return () => {
+      cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener("resize", syncThumb);
     };
   }, [syncThumb, children]);
 
   useEffect(() => {
-    const handleMove = (clientY) => {
+    if (!enableHorizontalWheel) return undefined;
+    const el = scrollRef.current;
+    if (!el) return undefined;
+
+    const handleWheel = (e) => {
+      if (axisRef.current !== "x") return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [enableHorizontalWheel]);
+
+  useEffect(() => {
+    const handleMove = (clientX, clientY) => {
       const drag = dragRef.current;
       const el = scrollRef.current;
       if (!drag || !el) return;
-      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-      const usable = Math.max(1, drag.trackH - drag.thumbH);
-      const deltaY = clientY - drag.startY;
-      el.scrollTop = Math.min(
-        maxScroll,
-        Math.max(0, drag.startScrollTop + (deltaY / usable) * maxScroll),
-      );
+
+      if (drag.axis === "x") {
+        const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+        const usable = Math.max(1, drag.trackSize - drag.thumbSize);
+        const delta = clientX - drag.startCoord;
+        el.scrollLeft = Math.min(
+          maxScroll,
+          Math.max(0, drag.startScroll + (delta / usable) * maxScroll),
+        );
+      } else {
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        const usable = Math.max(1, drag.trackSize - drag.thumbSize);
+        const delta = clientY - drag.startCoord;
+        el.scrollTop = Math.min(
+          maxScroll,
+          Math.max(0, drag.startScroll + (delta / usable) * maxScroll),
+        );
+      }
     };
 
     const onMouseMove = (e) => {
-      if (dragRef.current) handleMove(e.clientY);
+      if (dragRef.current) handleMove(e.clientX, e.clientY);
     };
     const onTouchMove = (e) => {
       if (dragRef.current && e.touches[0]) {
         e.preventDefault();
-        handleMove(e.touches[0].clientY);
+        handleMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     };
     const stopDrag = () => {
@@ -122,17 +193,31 @@ function PopoverScrollArea({ className = "", children }) {
     };
   }, []);
 
-  const startDrag = (clientY) => {
+  const startDrag = (clientX, clientY) => {
     const el = scrollRef.current;
     const track = trackRef.current;
     const thumb = thumbRef.current;
-    if (!el || !track || !thumb) return;
-    dragRef.current = {
-      startY: clientY,
-      startScrollTop: el.scrollTop,
-      trackH: track.getBoundingClientRect().height,
-      thumbH: thumb.getBoundingClientRect().height,
-    };
+    const currentAxis = axisRef.current;
+    if (!el || !track || !thumb || !currentAxis) return;
+
+    const trackRect = track.getBoundingClientRect();
+    const thumbRect = thumb.getBoundingClientRect();
+    dragRef.current =
+      currentAxis === "x"
+        ? {
+            axis: "x",
+            startCoord: clientX,
+            startScroll: el.scrollLeft,
+            trackSize: trackRect.width,
+            thumbSize: thumbRect.width,
+          }
+        : {
+            axis: "y",
+            startCoord: clientY,
+            startScroll: el.scrollTop,
+            trackSize: trackRect.height,
+            thumbSize: thumbRect.height,
+          };
     setIsDragging(true);
   };
 
@@ -140,46 +225,75 @@ function PopoverScrollArea({ className = "", children }) {
     if (e.target !== trackRef.current) return;
     const el = scrollRef.current;
     const track = trackRef.current;
-    if (!el || !track) return;
+    const currentAxis = axisRef.current;
+    if (!el || !track || !currentAxis) return;
+
     const rect = track.getBoundingClientRect();
-    const ratio = Math.min(
-      1,
-      Math.max(0, (e.clientY - rect.top) / Math.max(1, rect.height)),
-    );
-    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-    el.scrollTo({ top: ratio * maxScroll, behavior: "smooth" });
+    if (currentAxis === "x") {
+      const ratio = Math.min(
+        1,
+        Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)),
+      );
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      el.scrollTo({ left: ratio * maxScroll, behavior: "smooth" });
+    } else {
+      const ratio = Math.min(
+        1,
+        Math.max(0, (e.clientY - rect.top) / Math.max(1, rect.height)),
+      );
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      el.scrollTo({ top: ratio * maxScroll, behavior: "smooth" });
+    }
   };
+
+  const isScrollable = Boolean(axis);
 
   return (
     <div
-      className={`video-popover-scroll-shell${isScrollable ? " is-scrollable" : ""}${className ? ` ${className}` : ""}`}
+      className={`${shellClassName}${isScrollable ? " is-scrollable" : ""}${axis === "x" ? " is-axis-x" : axis === "y" ? " is-axis-y" : ""}${isDragging ? " is-dragging" : ""}`.trim()}
     >
       <div
         ref={scrollRef}
-        className="video-popover-scroll"
+        className={scrollerClassName}
         onScroll={syncThumb}
       >
         {children}
       </div>
       <div
         ref={trackRef}
-        className={`video-popover-scrollbar-track${isScrollable ? " is-visible" : ""}${isDragging ? " is-dragging" : ""}`}
+        className={`${trackClassName}${isScrollable ? " is-visible" : ""}${axis === "x" ? " is-axis-x" : axis === "y" ? " is-axis-y" : ""}${isDragging ? " is-dragging" : ""}`.trim()}
         onClick={handleTrackClick}
+        onTouchStart={(e) => {
+          if (e.target === trackRef.current && e.touches[0]) {
+            const rect = trackRef.current.getBoundingClientRect();
+            const el = scrollRef.current;
+            const currentAxis = axisRef.current;
+            if (!el || !currentAxis) return;
+            if (currentAxis === "x") {
+              const ratio = Math.min(
+                1,
+                Math.max(0, (e.touches[0].clientX - rect.left) / Math.max(1, rect.width)),
+              );
+              const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+              el.scrollTo({ left: ratio * maxScroll, behavior: "smooth" });
+            }
+          }
+        }}
         aria-hidden="true"
       >
         <div
           ref={thumbRef}
-          className="video-popover-scrollbar-thumb"
+          className={thumbClassName}
           onMouseDown={(e) => {
             if (e.button !== 0) return;
             e.preventDefault();
             e.stopPropagation();
-            startDrag(e.clientY);
+            startDrag(e.clientX, e.clientY);
           }}
           onTouchStart={(e) => {
             if (!e.touches[0]) return;
             e.stopPropagation();
-            startDrag(e.touches[0].clientY);
+            startDrag(e.touches[0].clientX, e.touches[0].clientY);
           }}
         />
       </div>
@@ -187,8 +301,13 @@ function PopoverScrollArea({ className = "", children }) {
   );
 }
 
-PopoverScrollArea.propTypes = {
-  className: PropTypes.string,
+ThemedScrollArea.propTypes = {
+  orientation: PropTypes.oneOf(["vertical", "horizontal", "auto"]),
+  shellClassName: PropTypes.string,
+  scrollerClassName: PropTypes.string,
+  trackClassName: PropTypes.string,
+  thumbClassName: PropTypes.string,
+  enableHorizontalWheel: PropTypes.bool,
   children: PropTypes.node.isRequired,
 };
 
@@ -1053,7 +1172,13 @@ function ProjectScreenshots({
                         aria-label="Playback speed"
                       >
                         <div className="video-popover-header">Speed</div>
-                        <PopoverScrollArea>
+                        <ThemedScrollArea
+                          orientation="vertical"
+                          shellClassName="video-popover-scroll-shell"
+                          scrollerClassName="video-popover-scroll"
+                          trackClassName="video-popover-scrollbar-track"
+                          thumbClassName="video-popover-scrollbar-thumb"
+                        >
                           {PLAYBACK_SPEEDS.map((speed) => {
                             const isSelected = playbackRate === speed;
                             return (
@@ -1074,7 +1199,7 @@ function ProjectScreenshots({
                               </button>
                             );
                           })}
-                        </PopoverScrollArea>
+                        </ThemedScrollArea>
                       </div>
                     )}
                     <button
@@ -1101,7 +1226,13 @@ function ProjectScreenshots({
                         aria-label="Video quality"
                       >
                         <div className="video-popover-header">Quality</div>
-                        <PopoverScrollArea>
+                        <ThemedScrollArea
+                          orientation="vertical"
+                          shellClassName="video-popover-scroll-shell"
+                          scrollerClassName="video-popover-scroll"
+                          trackClassName="video-popover-scrollbar-track"
+                          thumbClassName="video-popover-scrollbar-thumb"
+                        >
                           {availableQualityPresets.map((preset) => {
                             const isSelected = selectedQuality === preset.id;
                             return (
@@ -1147,7 +1278,7 @@ function ProjectScreenshots({
                               </span>
                             )}
                           </button>
-                        </PopoverScrollArea>
+                        </ThemedScrollArea>
                       </div>
                     )}
                     <button
@@ -1283,7 +1414,14 @@ function ProjectScreenshots({
             </>
           ) : (
             images.length > 1 && (
-              <div className="thumbnail-grid">
+              <ThemedScrollArea
+                orientation="auto"
+                shellClassName="thumbnail-scroll-shell"
+                scrollerClassName="thumbnail-grid"
+                trackClassName="thumbnail-scrollbar-track"
+                thumbClassName="thumbnail-scrollbar-thumb"
+                enableHorizontalWheel
+              >
                 {images.map((img, i) => (
                   <button
                     key={i}
@@ -1296,13 +1434,14 @@ function ProjectScreenshots({
                       src={img}
                       alt={`Thumbnail ${i + 1}`}
                       className="no-fullpage"
+                      draggable={false}
                       loading="lazy"
                       decoding="async"
                     />
                     <span className="thumbnail-num">{i + 1}</span>
                   </button>
                 ))}
-              </div>
+              </ThemedScrollArea>
             )
           )}
 
