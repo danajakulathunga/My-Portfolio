@@ -42,11 +42,31 @@ import {
   achievementsData,
   getAchievementImageUrl,
 } from "./data/achievementsData";
-import { preloadImage, preloadImages, scheduleIdle } from "./utils/preloadUtils";
+import {
+  preloadImage,
+  preloadImages,
+  registerResilientImageHandling,
+  scheduleIdle,
+} from "./utils/preloadUtils";
 
-const loadProjectScreenshots = () => import("./pages/ProjectScreenshots.jsx");
+const retryImport = async (importer, retries = 3) => {
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await importer();
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await new Promise((resolve) =>
+        window.setTimeout(resolve, 900 * (attempt + 1)),
+      );
+    }
+  }
+  return importer();
+};
+
+const loadProjectScreenshots = () =>
+  retryImport(() => import("./pages/ProjectScreenshots.jsx"));
 const loadImageFullpageViewer = () =>
-  import("./components/ImageFullpageViewer.jsx");
+  retryImport(() => import("./components/ImageFullpageViewer.jsx"));
 
 const ProjectScreenshots = lazy(loadProjectScreenshots);
 const ImageFullpageViewer = lazy(loadImageFullpageViewer);
@@ -145,10 +165,12 @@ function AppContent() {
   );
 
   useEffect(() => {
+    const unregisterImageResilience = registerResilientImageHandling();
+    preloadImage(aboutImg, { priority: "high" });
+
     const cancelIdle = scheduleIdle(() => {
       loadProjectScreenshots();
       loadImageFullpageViewer();
-      preloadImage(aboutImg, { priority: "high" });
       preloadImages(
         projectsData.map((p) => p.image),
         { priority: "low" },
@@ -157,9 +179,12 @@ function AppContent() {
         achievementsData.map((a) => getAchievementImageUrl(a.image)),
         { priority: "low" },
       );
-    }, 600);
+    }, 350);
 
-    return cancelIdle;
+    return () => {
+      unregisterImageResilience();
+      cancelIdle();
+    };
   }, []);
 
   const mainSections = (

@@ -10,13 +10,22 @@
     cursor: none !important;
   }
 
-  :fullscreen,
-  :fullscreen *,
-  :-webkit-full-screen,
-  :-webkit-full-screen *,
-  :-moz-full-screen,
-  :-moz-full-screen * {
-    cursor: auto !important;
+  :fullscreen:not([data-sword-cursor="true"]),
+  :fullscreen:not([data-sword-cursor="true"]) *,
+  :-webkit-full-screen:not([data-sword-cursor="true"]),
+  :-webkit-full-screen:not([data-sword-cursor="true"]) *,
+  :-moz-full-screen:not([data-sword-cursor="true"]),
+  :-moz-full-screen:not([data-sword-cursor="true"]) * {
+    cursor: default !important;
+  }
+
+  :fullscreen:not([data-sword-cursor="true"]) button,
+  :fullscreen:not([data-sword-cursor="true"]) [role="button"],
+  :fullscreen:not([data-sword-cursor="true"]) input[type="range"],
+  :-webkit-full-screen:not([data-sword-cursor="true"]) button,
+  :-webkit-full-screen:not([data-sword-cursor="true"]) [role="button"],
+  :-webkit-full-screen:not([data-sword-cursor="true"]) input[type="range"] {
+    cursor: pointer !important;
   }
 
   /* Full-viewport sword air-slash trail canvas */

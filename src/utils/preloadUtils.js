@@ -1,32 +1,90 @@
-const preloadedUrls = new Set();
-const decodedUrls = new Set();
+const inFlightUrls = new Set();
+const loadedUrls = new Set();
+const failedPreloads = new Map();
 const preloadedVideoUrls = new Set();
+
+const MAX_PRELOAD_RETRIES = 4;
+let onlinePreloadListenerAttached = false;
+
+function retryFailedPreloads() {
+  for (const [src, meta] of failedPreloads.entries()) {
+    if (loadedUrls.has(src) || inFlightUrls.has(src)) {
+      failedPreloads.delete(src);
+      continue;
+    }
+    preloadImage(src, {
+      priority: meta.priority,
+      attempt: 0,
+    });
+  }
+}
+
+function ensureOnlinePreloadListener() {
+  if (typeof window === "undefined" || onlinePreloadListenerAttached) return;
+  onlinePreloadListenerAttached = true;
+  window.addEventListener("online", retryFailedPreloads);
+}
 
 /**
  * Preload and asynchronously decode an image URL once so opening a modal or
  * navigating to a section/slide renders with zero perceived latency.
+ * Automatically retries when transient network/signal errors occur.
  */
-export function preloadImage(src, { priority = "low" } = {}) {
-  if (typeof window === "undefined" || !src || preloadedUrls.has(src)) {
+export function preloadImage(src, { priority = "low", attempt = 0 } = {}) {
+  if (
+    typeof window === "undefined" ||
+    !src ||
+    loadedUrls.has(src) ||
+    inFlightUrls.has(src)
+  ) {
     return;
   }
-  preloadedUrls.add(src);
+
+  ensureOnlinePreloadListener();
+  inFlightUrls.add(src);
 
   const img = new Image();
   img.decoding = "async";
   if ("fetchPriority" in img && priority) {
     img.fetchPriority = priority;
   }
-  img.src = src;
 
-  const markDecoded = () => {
-    decodedUrls.add(src);
+  const markLoaded = () => {
+    inFlightUrls.delete(src);
+    failedPreloads.delete(src);
+    loadedUrls.add(src);
   };
 
-  if (typeof img.decode === "function") {
-    img.decode().then(markDecoded).catch(() => {});
+  const handleError = () => {
+    inFlightUrls.delete(src);
+    if (src.startsWith("data:")) return;
+
+    const nextAttempt = attempt + 1;
+    failedPreloads.set(src, { priority, attempt: nextAttempt });
+    if (nextAttempt <= MAX_PRELOAD_RETRIES) {
+      const delayMs = Math.min(12000, 1000 * Math.pow(2, attempt));
+      window.setTimeout(() => {
+        if (!loadedUrls.has(src) && !inFlightUrls.has(src)) {
+          preloadImage(src, { priority, attempt: nextAttempt });
+        }
+      }, delayMs);
+    }
+  };
+
+  img.addEventListener("load", () => {
+    if (typeof img.decode === "function") {
+      img.decode().then(markLoaded).catch(markLoaded);
+    } else {
+      markLoaded();
+    }
+  });
+  img.addEventListener("error", handleError);
+
+  if (attempt > 0 && !src.startsWith("data:")) {
+    const sep = src.includes("?") ? "&" : "?";
+    img.src = `${src}${sep}_retry=${attempt}`;
   } else {
-    img.onload = markDecoded;
+    img.src = src;
   }
 }
 
@@ -38,6 +96,113 @@ export function preloadImages(urls, options) {
   for (let i = 0; i < urls.length; i += 1) {
     preloadImage(urls[i], options);
   }
+}
+
+/**
+ * Register a global capture-phase recovery handler for <img> elements so any
+ * image that fails due to signal drops automatically retries on backoff and
+ * immediately when connectivity returns.
+ */
+export function registerResilientImageHandling() {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return () => {};
+  }
+
+  const pendingRetryTimers = new Map();
+  const failedElements = new Set();
+  const MAX_DOM_RETRIES = 5;
+
+  const clearImgTimer = (img) => {
+    const timer = pendingRetryTimers.get(img);
+    if (timer) {
+      window.clearTimeout(timer);
+      pendingRetryTimers.delete(img);
+    }
+  };
+
+  const retryImageElement = (img, nextAttempt) => {
+    if (!img || !img.isConnected) {
+      failedElements.delete(img);
+      clearImgTimer(img);
+      return;
+    }
+    const baseSrc = img.dataset.resilientBaseSrc;
+    if (!baseSrc || baseSrc.startsWith("data:")) return;
+
+    img.dataset.resilientAttempt = String(nextAttempt);
+    const sep = baseSrc.includes("?") ? "&" : "?";
+    img.src = `${baseSrc}${sep}_retry=${nextAttempt}`;
+  };
+
+  const handleLoadCapture = (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLImageElement)) return;
+    clearImgTimer(target);
+    failedElements.delete(target);
+    delete target.dataset.resilientAttempt;
+  };
+
+  const handleErrorCapture = (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLImageElement)) return;
+
+    const currentSrc = target.getAttribute("src") || "";
+    if (!currentSrc || currentSrc.startsWith("data:")) return;
+
+    if (!target.dataset.resilientBaseSrc) {
+      target.dataset.resilientBaseSrc = currentSrc;
+    }
+
+    const attempt = Number(target.dataset.resilientAttempt || "0");
+    if (attempt >= MAX_DOM_RETRIES) {
+      failedElements.add(target);
+      return;
+    }
+
+    const nextAttempt = attempt + 1;
+    failedElements.add(target);
+    clearImgTimer(target);
+
+    const delayMs = Math.min(12000, 1200 * Math.pow(2, attempt));
+    const timer = window.setTimeout(() => {
+      pendingRetryTimers.delete(target);
+      retryImageElement(target, nextAttempt);
+    }, delayMs);
+    pendingRetryTimers.set(target, timer);
+  };
+
+  const handleConnectivityResume = () => {
+    for (const img of Array.from(failedElements)) {
+      if (!img.isConnected) {
+        failedElements.delete(img);
+        clearImgTimer(img);
+        continue;
+      }
+      if (img.complete && img.naturalWidth > 0) {
+        failedElements.delete(img);
+        clearImgTimer(img);
+        continue;
+      }
+      clearImgTimer(img);
+      const nextAttempt = Number(img.dataset.resilientAttempt || "0") + 1;
+      retryImageElement(img, nextAttempt);
+    }
+  };
+
+  document.addEventListener("load", handleLoadCapture, true);
+  document.addEventListener("error", handleErrorCapture, true);
+  window.addEventListener("online", handleConnectivityResume);
+
+  return () => {
+    document.removeEventListener("load", handleLoadCapture, true);
+    document.removeEventListener("error", handleErrorCapture, true);
+    window.removeEventListener("online", handleConnectivityResume);
+    for (const timer of pendingRetryTimers.values()) {
+      window.clearTimeout(timer);
+    }
+    pendingRetryTimers.clear();
+    failedElements.clear();
+  };
 }
 
 /**
@@ -63,7 +228,9 @@ export function preloadVideoStart(src) {
       controller.abort();
       return null;
     })
-    .catch(() => {});
+    .catch(() => {
+      preloadedVideoUrls.delete(src);
+    });
 }
 
 /**
