@@ -34,6 +34,8 @@ const INTERACTIVE_SELECTOR = [
   ".video-popover-option",
   ".video-popover-scrollbar-track",
   ".video-popover-scrollbar-thumb",
+  ".thumbnail-scrollbar-track",
+  ".thumbnail-scrollbar-thumb",
   ".viewer-video-retry-btn",
 ].join(", ");
 

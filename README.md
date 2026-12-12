@@ -1,49 +1,48 @@
-## Dana's Personal Portfolio – React
+# Dhanaja V. Kulathunga — Personal Portfolio
 
-This is a modern, responsive personal portfolio website built with React (Vite).  
-It includes dedicated sections for Home, About, Skills, Projects, Photography, and Contact, plus a sticky navbar, smooth scrolling, and a scroll-to-top button.
+A modern, responsive developer portfolio built with **React**, **Vite**, and **React Router**, featuring interactive canvas animations, deep-link routing, and optimized media playback.
 
-### Scripts
+![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)
+![React Router](https://img.shields.io/badge/React_Router-7-CA4245?style=flat-square&logo=react-router&logoColor=white)
+![EmailJS](https://img.shields.io/badge/EmailJS-Contact-FCA311?style=flat-square)
+![Vercel](https://img.shields.io/badge/Vercel-SPA_Ready-000000?style=flat-square&logo=vercel&logoColor=white)
 
-- **Development server**: `npm run dev`
-- **Production build**: `npm run build`
-- **Preview production build**: `npm run preview`
+## ✨ Key Features
 
-### Getting Started
+- **Animated Canvas Landing Intro** — Custom particle assembly, typewriter reveal, and shatter transition with theme awareness (automatically bypassed on deep links).
+- **Dynamic Visuals & Theme Support** — Dark/Light mode toggle, interactive `FlowBackground` canvas, custom cursor, custom scrollbar, and smooth scroll-to-top navigation.
+- **Profile, Skills & CV** — Tabbed overview (About, Education, Experience), category-filtered skills (`Frontend`, `Backend`, `Mobile`, `Languages`), and built-in CV download.
+- **Projects & Custom Media Viewer** — Category filtering, hover preloading, screenshot galleries, and a custom video player (playback speed, quality presets, faststart MP4 & buffering states).
+- **Qualifications & Full-Page Viewer** — Education and certification cards with a lazy-loaded full-page image/certificate viewer.
+- **Deep-Link SPA Routing** — Direct URLs for sections, project categories, individual project galleries, and certificates with active navbar sync and card highlight animations.
+- **Contact Form with Toast Feedback** — Validated **EmailJS** integration with an animated 5-second confirmation toast.
+- **Performance Optimizations** — WebP assets, code-split viewers with retry logic, idle background preloading, and resilient image retry handling.
 
-1. **Install dependencies**
+## 📄 Portfolio Sections
 
-   ```bash
-   npm install
-   ```
+`Home` (Typewriter & Socials) • `Profile` (About, Skills & CV) • `Projects` • `Qualifications` • `Experience` • `Contact`
 
-2. **Run the development server**
+## 🚀 Quick Start
 
-   ```bash
-   npm run dev
-   ```
+```bash
+npm install      # Install dependencies
+npm run dev      # Start dev server (http://localhost:5173)
+npm run build    # Build for production
+npm run preview  # Preview production build
+npm run lint     # Run ESLint checks
+```
 
-   Then open the URL printed in the terminal (by default `http://localhost:5173`).
+## 📁 Project Structure
 
-3. **Build for production**
-
-   ```bash
-   npm run build
-   ```
-
-4. **Preview the production build locally (optional)**
-
-   ```bash
-   npm run preview
-   ```
-
-### Structure
-
-The project follows this structure:
-
-- `src/components` – shared UI components (`Navbar`, `Footer`, `ScrollToTop`)
-- `src/sections` – main page sections (Home, About, Skills, Projects, Photography, Contact)
-- `src/styles` – one CSS file per section plus global styles
-- `src/data` – reusable data for skills and projects
-
-You can replace the placeholder text, profile image, and photography images with your own content.
+```text
+src/
+├── components/   # Navbar, LandingIntro, FlowBackground, CustomCursor, Viewers, Footer
+├── sections/     # Home, About, Projects, Achievements, Experience, Contact
+├── pages/        # ProjectScreenshots gallery & custom video player
+├── context/      # ThemeContext & ImageViewerContext
+├── data/         # Projects, achievements, and education data
+├── hooks/        # Section animations, typewriter, clickable images
+├── utils/        # Deep-link routing, resilient preloading, animation helpers
+└── styles/       # Modular section & component stylesheets
+```
