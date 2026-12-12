@@ -1,36 +1,82 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from "react";
 
 export function useSectionAnimation(options = {}) {
-  const { threshold = 0.25, rootMargin = '0px 0px -10% 0px' } = options
-  const ref = useRef(null)
-  const [isVisible, setIsVisible] = useState(false)
+  const {
+    initialVisible = false,
+    threshold = 0.25,
+    rootMargin = "0px 0px -10% 0px",
+  } = options;
+  const ref = useRef(null);
+  const [isVisible, setIsVisible] = useState(initialVisible);
 
   useEffect(() => {
-    const node = ref.current
-    if (!node) return undefined
+    if (isVisible) return undefined;
+    const node = ref.current;
+    if (!node) return undefined;
 
-    const isMobile = window.matchMedia('(max-width: 960px)').matches
-    const isTallSection = node.offsetHeight > window.innerHeight * 0.75
+    const reveal = () => {
+      setIsVisible(true);
+    };
+
+    const checkInViewport = () => {
+      const rect = node.getBoundingClientRect();
+      const viewportH =
+        window.innerHeight || document.documentElement.clientHeight || 800;
+      // Reveal if visible, partially scrolled into view, or already scrolled past
+      if (rect.top <= viewportH + 120) {
+        reveal();
+        return true;
+      }
+      return false;
+    };
+
+    if (checkInViewport()) {
+      return undefined;
+    }
+
+    const isMobile = window.matchMedia("(max-width: 960px)").matches;
+    const isTallSection = node.offsetHeight > window.innerHeight * 0.75;
     const effectiveThreshold =
-      isMobile || isTallSection ? 0.01 : Math.min(threshold, 0.08)
-    const effectiveRootMargin = isMobile ? '0px 0px 100px 0px' : rootMargin
+      isMobile || isTallSection ? 0.01 : Math.min(threshold, 0.08);
+    const effectiveRootMargin = isMobile ? "0px 0px 140px 0px" : rootMargin;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: effectiveThreshold, rootMargin: effectiveRootMargin }
-    )
+    let observer = null;
+    if (typeof IntersectionObserver === "function") {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            reveal();
+            observer?.disconnect();
+          }
+        },
+        { threshold: effectiveThreshold, rootMargin: effectiveRootMargin },
+      );
+      observer.observe(node);
+    }
 
-    observer.observe(node)
+    const onScrollOrResize = () => {
+      if (checkInViewport()) {
+        observer?.disconnect();
+        window.removeEventListener("scroll", onScrollOrResize);
+        window.removeEventListener("resize", onScrollOrResize);
+      }
+    };
 
-    return () => observer.disconnect()
-  }, [threshold, rootMargin])
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
 
-  const animateClass = `animate-section${isVisible ? ' in-view' : ''}`
+    // Safety fallback so no section can remain hidden if observer/scroll misses
+    const fallbackTimer = window.setTimeout(reveal, 1800);
 
-  return { ref, isVisible, animateClass }
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [isVisible, threshold, rootMargin]);
+
+  const animateClass = `animate-section${isVisible ? " in-view" : ""}`;
+
+  return { ref, isVisible, animateClass };
 }

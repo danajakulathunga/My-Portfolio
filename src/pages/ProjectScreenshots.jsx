@@ -9,6 +9,189 @@ import { useImageViewer } from "../context/ImageViewerContext";
 import { preloadImage, preloadVideoStart } from "../utils/preloadUtils";
 import "../styles/project-screenshots.css";
 
+const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+const QUALITY_PRESETS = [
+  { id: "1080p", label: "1080p", height: 1080, isHd: true },
+  { id: "720p", label: "720p", height: 720, isHd: true },
+  { id: "480p", label: "480p", height: 480, isHd: false },
+  { id: "360p", label: "360p", height: 360, isHd: false },
+  { id: "240p", label: "240p", height: 240, isHd: false },
+  { id: "144p", label: "144p", height: 144, isHd: false },
+];
+
+function getAutoQualityId(presets) {
+  const fallback = presets[0]?.id || "720p";
+  if (typeof navigator === "undefined") return fallback;
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (!conn) return fallback;
+  if (conn.saveData || conn.effectiveType === "slow-2g" || conn.effectiveType === "2g") {
+    return presets.find((p) => p.id === "240p")?.id || fallback;
+  }
+  if (conn.effectiveType === "3g") {
+    return presets.find((p) => p.id === "480p")?.id || fallback;
+  }
+  return fallback;
+}
+
+function PopoverScrollArea({ className = "", children }) {
+  const scrollRef = useRef(null);
+  const trackRef = useRef(null);
+  const thumbRef = useRef(null);
+  const dragRef = useRef(null);
+  const [isScrollable, setIsScrollable] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const syncThumb = useCallback(() => {
+    const el = scrollRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!el) return;
+
+    const { scrollTop, clientHeight, scrollHeight } = el;
+    const maxScroll = Math.max(0, scrollHeight - clientHeight);
+    const canScroll = maxScroll > 2;
+    setIsScrollable(canScroll);
+
+    if (!canScroll || !track || !thumb) return;
+
+    const trackH = track.clientHeight || 1;
+    const thumbRatio = Math.max(0.18, Math.min(0.75, clientHeight / scrollHeight));
+    const thumbH = Math.max(28, thumbRatio * trackH);
+    const usable = Math.max(1, trackH - thumbH);
+    const top = (scrollTop / maxScroll) * usable;
+
+    thumb.style.height = `${thumbH}px`;
+    thumb.style.transform = `translate3d(0, ${top}px, 0)`;
+  }, []);
+
+  useEffect(() => {
+    syncThumb();
+    const el = scrollRef.current;
+    if (!el) return undefined;
+
+    const ro = new ResizeObserver(syncThumb);
+    ro.observe(el);
+    window.addEventListener("resize", syncThumb, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", syncThumb);
+    };
+  }, [syncThumb, children]);
+
+  useEffect(() => {
+    const handleMove = (clientY) => {
+      const drag = dragRef.current;
+      const el = scrollRef.current;
+      if (!drag || !el) return;
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      const usable = Math.max(1, drag.trackH - drag.thumbH);
+      const deltaY = clientY - drag.startY;
+      el.scrollTop = Math.min(
+        maxScroll,
+        Math.max(0, drag.startScrollTop + (deltaY / usable) * maxScroll),
+      );
+    };
+
+    const onMouseMove = (e) => {
+      if (dragRef.current) handleMove(e.clientY);
+    };
+    const onTouchMove = (e) => {
+      if (dragRef.current && e.touches[0]) {
+        e.preventDefault();
+        handleMove(e.touches[0].clientY);
+      }
+    };
+    const stopDrag = () => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      setIsDragging(false);
+    };
+
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("mouseup", stopDrag);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", stopDrag);
+    window.addEventListener("touchcancel", stopDrag);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", stopDrag);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", stopDrag);
+      window.removeEventListener("touchcancel", stopDrag);
+    };
+  }, []);
+
+  const startDrag = (clientY) => {
+    const el = scrollRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!el || !track || !thumb) return;
+    dragRef.current = {
+      startY: clientY,
+      startScrollTop: el.scrollTop,
+      trackH: track.getBoundingClientRect().height,
+      thumbH: thumb.getBoundingClientRect().height,
+    };
+    setIsDragging(true);
+  };
+
+  const handleTrackClick = (e) => {
+    if (e.target !== trackRef.current) return;
+    const el = scrollRef.current;
+    const track = trackRef.current;
+    if (!el || !track) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.min(
+      1,
+      Math.max(0, (e.clientY - rect.top) / Math.max(1, rect.height)),
+    );
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    el.scrollTo({ top: ratio * maxScroll, behavior: "smooth" });
+  };
+
+  return (
+    <div
+      className={`video-popover-scroll-shell${isScrollable ? " is-scrollable" : ""}${className ? ` ${className}` : ""}`}
+    >
+      <div
+        ref={scrollRef}
+        className="video-popover-scroll"
+        onScroll={syncThumb}
+      >
+        {children}
+      </div>
+      <div
+        ref={trackRef}
+        className={`video-popover-scrollbar-track${isScrollable ? " is-visible" : ""}${isDragging ? " is-dragging" : ""}`}
+        onClick={handleTrackClick}
+        aria-hidden="true"
+      >
+        <div
+          ref={thumbRef}
+          className="video-popover-scrollbar-thumb"
+          onMouseDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            startDrag(e.clientY);
+          }}
+          onTouchStart={(e) => {
+            if (!e.touches[0]) return;
+            e.stopPropagation();
+            startDrag(e.touches[0].clientY);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+PopoverScrollArea.propTypes = {
+  className: PropTypes.string,
+  children: PropTypes.node.isRequired,
+};
+
 function ProjectScreenshots({
   projectId: propProjectId,
   initialMode = "screenshots",
@@ -21,6 +204,10 @@ function ProjectScreenshots({
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
   const videoRef = useRef(null);
+  const qualityCanvasRef = useRef(null);
+  const videoFrameRef = useRef(null);
+  const controlsRef = useRef(null);
+  const noAudioTimerRef = useRef(null);
 
   const project = useMemo(() => {
     if (propProjectId !== undefined && propProjectId !== null) {
@@ -67,13 +254,65 @@ function ProjectScreenshots({
   // Video player state
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [detectedHasAudio, setDetectedHasAudio] = useState(true);
+  const [showNoAudioNotice, setShowNoAudioNotice] = useState(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [selectedQuality, setSelectedQuality] = useState("auto");
+  const [videoDimensions, setVideoDimensions] = useState({ width: 0, height: 0 });
+  const [activeMenu, setActiveMenu] = useState(null);
+
+  const playbackRateRef = useRef(playbackRate);
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+  }, [playbackRate]);
 
   const hasAudio = project?.hasAudio !== false && detectedHasAudio;
+  const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
+
+  const availableQualityPresets = useMemo(() => {
+    if (!videoDimensions.height) return QUALITY_PRESETS;
+    const maxAllowed = Math.max(720, Math.round(videoDimensions.height / 10) * 10 + 30);
+    const filtered = QUALITY_PRESETS.filter((p) => p.height <= maxAllowed);
+    return filtered.length ? filtered : [QUALITY_PRESETS[QUALITY_PRESETS.length - 1]];
+  }, [videoDimensions.height]);
+
+  const autoQualityId = useMemo(
+    () => getAutoQualityId(availableQualityPresets),
+    [availableQualityPresets],
+  );
+
+  const resolvedQualityId =
+    selectedQuality === "auto" ? autoQualityId : selectedQuality;
+
+  const resolvedQualityPreset = useMemo(
+    () =>
+      availableQualityPresets.find((p) => p.id === resolvedQualityId) ||
+      availableQualityPresets[0],
+    [availableQualityPresets, resolvedQualityId],
+  );
+
+  const isScaledQuality = Boolean(
+    videoDimensions.width > 0 &&
+      videoDimensions.height > 0 &&
+      resolvedQualityPreset &&
+      resolvedQualityPreset.height < videoDimensions.height - 20,
+  );
+
+  const clearNoAudioTimer = useCallback(() => {
+    if (noAudioTimerRef.current) {
+      window.clearTimeout(noAudioTimerRef.current);
+      noAudioTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearNoAudioTimer(), [clearNoAudioTimer]);
 
   useEffect(() => {
     const prevOverflow = document.documentElement.style.overflow;
@@ -93,7 +332,20 @@ function ProjectScreenshots({
     setIndex((i) => (i - 1 + images.length) % images.length);
   }, [images.length]);
 
+  const exitFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+    setIsPseudoFullscreen(false);
+  }, []);
+
   const handleClose = useCallback(() => {
+    clearNoAudioTimer();
+    setShowNoAudioNotice(false);
+    setActiveMenu(null);
+    exitFullscreen();
     if (videoRef.current) {
       videoRef.current.pause();
     }
@@ -106,38 +358,64 @@ function ProjectScreenshots({
       state: { scrollTo: targetId, instant: true },
       replace: true,
     });
-  }, [navigate, onClose, project]);
+  }, [clearNoAudioTimer, exitFullscreen, navigate, onClose, project]);
 
   const switchToVideo = useCallback(() => {
     if (!project?.video) return;
+    clearNoAudioTimer();
+    setShowNoAudioNotice(false);
+    setActiveMenu(null);
+    setVideoError(false);
     setCurrentTime(0);
     setDuration(0);
     setIsPlaying(false);
     setIsBuffering(true);
     setDetectedHasAudio(true);
+    setVideoDimensions({ width: 0, height: 0 });
+    setPlaybackRate(1);
+    setSelectedQuality("auto");
     setMode("video");
     if (!onClose) {
       setSearchParams({ mode: "video" }, { replace: true });
     }
-  }, [onClose, project, setSearchParams]);
+  }, [clearNoAudioTimer, onClose, project, setSearchParams]);
 
   const switchToScreenshots = useCallback(() => {
+    clearNoAudioTimer();
+    setShowNoAudioNotice(false);
+    setActiveMenu(null);
+    exitFullscreen();
     if (videoRef.current) {
       videoRef.current.pause();
     }
     setIsPlaying(false);
     setIsBuffering(false);
+    setVideoError(false);
     setMode("screenshots");
     if (!onClose) {
       setSearchParams({}, { replace: true });
     }
-  }, [onClose, setSearchParams]);
+  }, [clearNoAudioTimer, exitFullscreen, onClose, setSearchParams]);
+
+  const handleSpeedChange = useCallback((speed) => {
+    setPlaybackRate(speed);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = speed;
+    }
+    setActiveMenu(null);
+  }, []);
+
+  const handleQualityChange = useCallback((qualityId) => {
+    setSelectedQuality(qualityId);
+    setActiveMenu(null);
+  }, []);
 
   const togglePlayPause = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
 
     if (video.paused) {
+      setVideoError(false);
       video.play().catch(() => {});
       setIsPlaying(true);
     } else {
@@ -145,6 +423,20 @@ function ProjectScreenshots({
       setIsPlaying(false);
     }
   }, []);
+
+  const handleNoAudioClick = useCallback(() => {
+    clearNoAudioTimer();
+    setShowNoAudioNotice(true);
+    noAudioTimerRef.current = window.setTimeout(() => {
+      setShowNoAudioNotice(false);
+      noAudioTimerRef.current = null;
+    }, 3400);
+  }, [clearNoAudioTimer]);
+
+  const dismissNoAudioNotice = useCallback(() => {
+    clearNoAudioTimer();
+    setShowNoAudioNotice(false);
+  }, [clearNoAudioTimer]);
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
@@ -163,10 +455,47 @@ function ProjectScreenshots({
   }, [volume]);
 
   const handleFullscreen = useCallback(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.requestFullscreen) video.requestFullscreen().catch(() => {});
-    else if (video.webkitRequestFullscreen) video.webkitRequestFullscreen();
+    const frame = videoFrameRef.current;
+    if (!frame) return;
+
+    if (
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      isPseudoFullscreen
+    ) {
+      exitFullscreen();
+      return;
+    }
+
+    if (typeof frame.requestFullscreen === "function") {
+      frame.requestFullscreen().catch(() => {
+        setIsPseudoFullscreen(true);
+      });
+    } else if (typeof frame.webkitRequestFullscreen === "function") {
+      try {
+        frame.webkitRequestFullscreen();
+      } catch {
+        setIsPseudoFullscreen(true);
+      }
+    } else {
+      setIsPseudoFullscreen(true);
+    }
+  }, [exitFullscreen, isPseudoFullscreen]);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      const active = Boolean(
+        document.fullscreenElement || document.webkitFullscreenElement,
+      );
+      setIsNativeFullscreen(active);
+    };
+
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("webkitfullscreenchange", syncFullscreen);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreen);
+    };
   }, []);
 
   // Video listeners & autoplay whenever active mode is "video"
@@ -177,10 +506,18 @@ function ProjectScreenshots({
 
     video.volume = volume;
     video.muted = !hasAudio || isMuted;
+    video.playbackRate = playbackRateRef.current;
 
     const handleTimeUpdate = () => setCurrentTime(video.currentTime);
     const handleLoadedMetadata = () => {
       setDuration(video.duration || 0);
+      video.playbackRate = playbackRateRef.current;
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        setVideoDimensions({
+          width: video.videoWidth,
+          height: video.videoHeight,
+        });
+      }
       if (
         video.mozHasAudio === false ||
         (video.audioTracks && video.audioTracks.length === 0)
@@ -188,15 +525,34 @@ function ProjectScreenshots({
         setDetectedHasAudio(false);
       }
     };
-    const handleCanPlay = () => setIsBuffering(false);
+    const handleCanPlay = () => {
+      setIsBuffering(false);
+      setVideoError(false);
+    };
     const handleWaiting = () => setIsBuffering(true);
     const handlePlay = () => {
       setIsPlaying(true);
+      setVideoError(false);
       if (video.readyState >= 3) setIsBuffering(false);
     };
     const handlePause = () => {
       setIsPlaying(false);
       setIsBuffering(false);
+    };
+    const handleVideoError = () => {
+      setIsBuffering(false);
+      setIsPlaying(false);
+      setVideoError(true);
+    };
+    const handleOnlineRetry = () => {
+      if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+        setVideoError(false);
+        setIsBuffering(true);
+        video.load();
+        video.play().catch(() => {
+          setIsBuffering(false);
+        });
+      }
     };
 
     if (video.readyState < 3) {
@@ -210,6 +566,8 @@ function ProjectScreenshots({
     video.addEventListener("waiting", handleWaiting);
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
+    video.addEventListener("error", handleVideoError);
+    window.addEventListener("online", handleOnlineRetry);
 
     video
       .play()
@@ -230,16 +588,117 @@ function ProjectScreenshots({
       video.removeEventListener("waiting", handleWaiting);
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
+      video.removeEventListener("error", handleVideoError);
+      window.removeEventListener("online", handleOnlineRetry);
       video.pause();
     };
     // Only re-run when switching into/out of video mode or changing project
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, project?.id, project?.video]);
 
+  // Real-time canvas downsampling pipeline when a lower video quality is selected
+  useEffect(() => {
+    if (mode !== "video" || !isScaledQuality) return undefined;
+    const video = videoRef.current;
+    const canvas = qualityCanvasRef.current;
+    if (!video || !canvas) return undefined;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return undefined;
+
+    const targetH = resolvedQualityPreset.height;
+    const aspect = videoDimensions.width / Math.max(1, videoDimensions.height);
+    const targetW = Math.max(2, Math.round(targetH * aspect));
+    canvas.width = targetW;
+    canvas.height = targetH;
+
+    let cancelled = false;
+    let rafId = null;
+    let vfcId = null;
+
+    const drawFrame = () => {
+      if (cancelled || video.readyState < 2) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = targetH >= 480 ? "medium" : "low";
+      ctx.drawImage(video, 0, 0, targetW, targetH);
+    };
+
+    const scheduleLoop = () => {
+      if (cancelled) return;
+      drawFrame();
+      if (video.paused || video.ended) return;
+
+      if (typeof video.requestVideoFrameCallback === "function") {
+        vfcId = video.requestVideoFrameCallback(scheduleLoop);
+      } else {
+        rafId = requestAnimationFrame(scheduleLoop);
+      }
+    };
+
+    const handleStart = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (vfcId && typeof video.cancelVideoFrameCallback === "function") {
+        video.cancelVideoFrameCallback(vfcId);
+      }
+      scheduleLoop();
+    };
+
+    drawFrame();
+    if (!video.paused && !video.ended) {
+      scheduleLoop();
+    }
+
+    video.addEventListener("play", handleStart);
+    video.addEventListener("seeked", drawFrame);
+    video.addEventListener("loadeddata", drawFrame);
+    video.addEventListener("pause", drawFrame);
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (vfcId && typeof video.cancelVideoFrameCallback === "function") {
+        video.cancelVideoFrameCallback(vfcId);
+      }
+      video.removeEventListener("play", handleStart);
+      video.removeEventListener("seeked", drawFrame);
+      video.removeEventListener("loadeddata", drawFrame);
+      video.removeEventListener("pause", drawFrame);
+    };
+  }, [
+    mode,
+    isScaledQuality,
+    resolvedQualityPreset,
+    videoDimensions.width,
+    videoDimensions.height,
+  ]);
+
+  // Close Speed / Quality popover when clicking or tapping outside controls
+  useEffect(() => {
+    if (!activeMenu) return undefined;
+    const handleOutside = (e) => {
+      if (controlsRef.current && !controlsRef.current.contains(e.target)) {
+        setActiveMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+    };
+  }, [activeMenu]);
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (activeMenu) {
+          setActiveMenu(null);
+          return;
+        }
+        if (isFullscreen) {
+          exitFullscreen();
+          return;
+        }
         handleClose();
         return;
       }
@@ -268,7 +727,7 @@ function ProjectScreenshots({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mode, next, prev, handleClose, togglePlayPause]);
+  }, [mode, next, prev, handleClose, togglePlayPause, isFullscreen, exitFullscreen, activeMenu]);
 
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
@@ -380,40 +839,98 @@ function ProjectScreenshots({
           <div className="viewer-stage-glow" aria-hidden="true" />
 
           {isVideoMode ? (
-            <div className="image-frame viewer-video-frame">
-              <video
-                ref={videoRef}
-                src={project.video}
-                poster={project.image}
-                className="viewer-video-player"
-                onClick={togglePlayPause}
-                muted={!hasAudio || isMuted}
-                preload="auto"
-                playsInline
-              >
-                <track kind="captions" />
-              </video>
-
-              {isBuffering && (
-                <div className="viewer-video-buffering" role="status" aria-label="Loading video">
-                  <span className="viewer-video-spinner" aria-hidden="true" />
-                </div>
-              )}
-
-              {!isPlaying && !isBuffering && (
-                <button
-                  type="button"
-                  className="viewer-video-play-badge"
+            <div
+              ref={videoFrameRef}
+              className={`image-frame viewer-video-frame${isFullscreen ? " is-fullscreen" : ""}${isPseudoFullscreen ? " is-pseudo-fullscreen" : ""}`}
+            >
+              <div className="viewer-video-media-wrap">
+                <video
+                  ref={videoRef}
+                  src={project.video}
+                  poster={project.image}
+                  className={`viewer-video-player${isScaledQuality ? " is-canvas-backed" : ""}`}
                   onClick={togglePlayPause}
-                  aria-label="Play video"
+                  muted={!hasAudio || isMuted}
+                  preload="auto"
+                  playsInline
                 >
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="white">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </button>
-              )}
+                  <track kind="captions" />
+                </video>
+
+                {isScaledQuality && (
+                  <canvas
+                    ref={qualityCanvasRef}
+                    className="viewer-video-canvas"
+                    onClick={togglePlayPause}
+                    aria-label={`${project.title} video at ${resolvedQualityPreset.label}`}
+                  />
+                )}
+
+                {isBuffering && !videoError && (
+                  <div className="viewer-video-buffering" role="status" aria-label="Loading video">
+                    <span className="viewer-video-spinner" aria-hidden="true" />
+                  </div>
+                )}
+
+                {videoError && (
+                  <div className="viewer-video-error-overlay" role="alert">
+                    <p>Connection interrupted while loading video.</p>
+                    <button
+                      type="button"
+                      className="viewer-video-retry-btn"
+                      onClick={() => {
+                        const video = videoRef.current;
+                        if (!video) return;
+                        setVideoError(false);
+                        setIsBuffering(true);
+                        video.load();
+                        video.play().catch(() => setIsBuffering(false));
+                      }}
+                    >
+                      Retry Video
+                    </button>
+                  </div>
+                )}
+
+                {!isPlaying && !isBuffering && !videoError && (
+                  <button
+                    type="button"
+                    className="viewer-video-play-badge"
+                    onClick={togglePlayPause}
+                    aria-label="Play video"
+                  >
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="white">
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  </button>
+                )}
+
+                {!hasAudio && showNoAudioNotice && (
+                  <div
+                    className="video-no-audio-toast"
+                    role="status"
+                    aria-live="polite"
+                    onClick={dismissNoAudioNotice}
+                  >
+                    <span className="video-no-audio-toast-icon" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+                      </svg>
+                    </span>
+                    <span className="video-no-audio-toast-text">
+                      No sound available — this demo video has no audio track.
+                    </span>
+                  </div>
+                )}
+              </div>
 
               <div
+                ref={controlsRef}
                 className="viewer-video-controls"
                 role="toolbar"
                 aria-label="Video controls"
@@ -506,11 +1023,13 @@ function ProjectScreenshots({
                       />
                     </div>
                   ) : (
-                    <div
-                      className="video-no-audio-badge"
-                      role="status"
-                      aria-label="No sound in this video"
-                      title="This demo video has no audio track"
+                    <button
+                      type="button"
+                      className={`video-no-audio-badge${showNoAudioNotice ? " is-active" : ""}`}
+                      onClick={handleNoAudioClick}
+                      aria-label="No sound in this video. Tap for details."
+                      aria-pressed={showNoAudioNotice}
+                      title="No sound — tap for details"
                     >
                       <svg
                         width="16"
@@ -522,19 +1041,155 @@ function ProjectScreenshots({
                         <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
                       </svg>
                       <span>No Sound</span>
-                    </div>
+                    </button>
                   )}
+
+                  {/* Playback Speed Selector */}
+                  <div className="video-menu-anchor">
+                    {activeMenu === "speed" && (
+                      <div
+                        className="video-popover-menu"
+                        role="menu"
+                        aria-label="Playback speed"
+                      >
+                        <div className="video-popover-header">Speed</div>
+                        <PopoverScrollArea>
+                          {PLAYBACK_SPEEDS.map((speed) => {
+                            const isSelected = playbackRate === speed;
+                            return (
+                              <button
+                                key={speed}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={isSelected}
+                                className={`video-popover-option${isSelected ? " is-selected" : ""}`}
+                                onClick={() => handleSpeedChange(speed)}
+                              >
+                                <span>{speed === 1 ? "Normal" : `${speed}x`}</span>
+                                {isSelected && (
+                                  <span className="video-popover-check" aria-hidden="true">
+                                    ✓
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </PopoverScrollArea>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className={`video-control-btn video-control-pill${activeMenu === "speed" ? " is-open" : ""}`}
+                      onClick={() =>
+                        setActiveMenu((prev) => (prev === "speed" ? null : "speed"))
+                      }
+                      aria-haspopup="menu"
+                      aria-expanded={activeMenu === "speed"}
+                      aria-label={`Playback speed ${playbackRate}x`}
+                      title="Playback Speed"
+                    >
+                      <span className="video-pill-label">{playbackRate}x</span>
+                    </button>
+                  </div>
+
+                  {/* Video Quality Selector */}
+                  <div className="video-menu-anchor">
+                    {activeMenu === "quality" && (
+                      <div
+                        className="video-popover-menu video-popover-menu--quality"
+                        role="menu"
+                        aria-label="Video quality"
+                      >
+                        <div className="video-popover-header">Quality</div>
+                        <PopoverScrollArea>
+                          {availableQualityPresets.map((preset) => {
+                            const isSelected = selectedQuality === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={isSelected}
+                                className={`video-popover-option${isSelected ? " is-selected" : ""}`}
+                                onClick={() => handleQualityChange(preset.id)}
+                              >
+                                <span className="video-quality-option-label">
+                                  <span>{preset.label}</span>
+                                  {preset.isHd && (
+                                    <sup className="video-hd-tag">HD</sup>
+                                  )}
+                                </span>
+                                {isSelected && (
+                                  <span className="video-popover-check" aria-hidden="true">
+                                    ✓
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                          <div className="video-popover-divider" aria-hidden="true" />
+                          <button
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={selectedQuality === "auto"}
+                            className={`video-popover-option${selectedQuality === "auto" ? " is-selected" : ""}`}
+                            onClick={() => handleQualityChange("auto")}
+                          >
+                            <span className="video-quality-option-label">
+                              <span>Auto</span>
+                              <span className="video-auto-sub">
+                                ({resolvedQualityPreset?.label || "HD"})
+                              </span>
+                            </span>
+                            {selectedQuality === "auto" && (
+                              <span className="video-popover-check" aria-hidden="true">
+                                ✓
+                              </span>
+                            )}
+                          </button>
+                        </PopoverScrollArea>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className={`video-control-btn video-control-pill${activeMenu === "quality" ? " is-open" : ""}`}
+                      onClick={() =>
+                        setActiveMenu((prev) =>
+                          prev === "quality" ? null : "quality",
+                        )
+                      }
+                      aria-haspopup="menu"
+                      aria-expanded={activeMenu === "quality"}
+                      aria-label={`Video quality ${selectedQuality === "auto" ? `Auto (${resolvedQualityPreset?.label})` : resolvedQualityPreset?.label}`}
+                      title="Video Quality"
+                    >
+                      <span className="video-pill-label">
+                        {selectedQuality === "auto"
+                          ? resolvedQualityPreset?.label || "Auto"
+                          : resolvedQualityPreset?.label}
+                      </span>
+                      {resolvedQualityPreset?.isHd && (
+                        <sup className="video-hd-tag video-hd-tag--btn">HD</sup>
+                      )}
+                    </button>
+                  </div>
 
                   <button
                     type="button"
                     className="video-control-btn"
                     onClick={handleFullscreen}
-                    aria-label="Fullscreen video"
-                    title="Fullscreen"
+                    aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen video"}
+                    title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
-                      <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
-                    </svg>
+                    {isFullscreen ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+                        <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
+                      </svg>
+                    ) : (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+                        <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+                      </svg>
+                    )}
                   </button>
                 </div>
               </div>

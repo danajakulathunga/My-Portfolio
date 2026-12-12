@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const INTERACTIVE_SELECTOR = [
@@ -24,12 +24,66 @@ const INTERACTIVE_SELECTOR = [
   ".filter-toggle",
   ".filter-option",
   ".thumbnail",
+  ".viewer-video-player",
+  ".viewer-video-play-badge",
+  ".viewer-video-controls button",
+  ".video-control-btn",
+  ".video-progress-container",
+  ".video-volume-slider",
+  ".video-no-audio-badge",
+  ".video-popover-option",
+  ".video-popover-scrollbar-track",
+  ".video-popover-scrollbar-thumb",
+  ".viewer-video-retry-btn",
 ].join(", ");
 
 function CustomCursor() {
   const swordRef = useRef(null);
   const glowRef = useRef(null);
   const canvasRef = useRef(null);
+  const lastPointerRef = useRef({ x: -100, y: -100, visible: false });
+  const [portalContainer, setPortalContainer] = useState(() =>
+    typeof document !== "undefined" ? document.body : null,
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+
+    let activeFsHost = null;
+    const syncFullscreenHost = () => {
+      const fsEl =
+        document.fullscreenElement || document.webkitFullscreenElement || null;
+      const canHostCursor =
+        fsEl instanceof HTMLElement &&
+        fsEl.tagName !== "VIDEO" &&
+        fsEl.tagName !== "IFRAME";
+
+      if (activeFsHost && activeFsHost !== fsEl) {
+        delete activeFsHost.dataset.swordCursor;
+        activeFsHost = null;
+      }
+
+      if (canHostCursor) {
+        fsEl.dataset.swordCursor = "true";
+        activeFsHost = fsEl;
+        setPortalContainer(fsEl);
+      } else {
+        setPortalContainer(document.body);
+      }
+    };
+
+    syncFullscreenHost();
+    document.addEventListener("fullscreenchange", syncFullscreenHost);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenHost);
+
+    return () => {
+      if (activeFsHost) {
+        delete activeFsHost.dataset.swordCursor;
+      }
+      document.removeEventListener("fullscreenchange", syncFullscreenHost);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreenHost);
+    };
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(hover: none), (pointer: coarse)").matches) {
@@ -47,14 +101,14 @@ function CustomCursor() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let mouseX = -100;
-    let mouseY = -100;
-    let swordX = -100;
-    let swordY = -100;
-    let glowX = -100;
-    let glowY = -100;
-    let prevX = -100;
-    let prevY = -100;
+    let mouseX = lastPointerRef.current.x;
+    let mouseY = lastPointerRef.current.y;
+    let swordX = mouseX;
+    let swordY = mouseY;
+    let glowX = mouseX;
+    let glowY = mouseY;
+    let prevX = mouseX;
+    let prevY = mouseY;
     let isVisible = false;
     let rafId = null;
     let viewW = window.innerWidth;
@@ -86,14 +140,23 @@ function CustomCursor() {
 
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas, { passive: true });
+    document.addEventListener("fullscreenchange", resizeCanvas);
+    document.addEventListener("webkitfullscreenchange", resizeCanvas);
 
     const setVisible = (visible) => {
+      lastPointerRef.current.visible = visible;
       if (isVisible === visible) return;
       isVisible = visible;
       const opacity = visible ? "1" : "0";
       sword.style.opacity = opacity;
       glow.style.opacity = opacity;
     };
+
+    if (lastPointerRef.current.visible && mouseX >= 0 && mouseY >= 0) {
+      sword.style.transform = `translate3d(${swordX}px, ${swordY}px, 0)`;
+      glow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
+      setVisible(true);
+    }
 
     const spawnWisps = (x, y, dx, dy, speed, count) => {
       if (prefersReducedMotion) return;
@@ -128,6 +191,8 @@ function CustomCursor() {
     const handleMouseMove = (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
+      lastPointerRef.current.x = mouseX;
+      lastPointerRef.current.y = mouseY;
       if (!isVisible) {
         swordX = mouseX;
         swordY = mouseY;
@@ -347,6 +412,8 @@ function CustomCursor() {
       if (rafId) cancelAnimationFrame(rafId);
       themeObserver.disconnect();
       window.removeEventListener("resize", resizeCanvas);
+      document.removeEventListener("fullscreenchange", resizeCanvas);
+      document.removeEventListener("webkitfullscreenchange", resizeCanvas);
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseover", handleMouseOver);
       document.removeEventListener("mousedown", handleMouseDown);
@@ -356,7 +423,9 @@ function CustomCursor() {
         handleMouseLeave,
       );
     };
-  }, []);
+  }, [portalContainer]);
+
+  if (!portalContainer) return null;
 
   return createPortal(
     <>
@@ -460,7 +529,7 @@ function CustomCursor() {
         </svg>
       </div>
     </>,
-    document.body,
+    portalContainer,
   );
 }
 

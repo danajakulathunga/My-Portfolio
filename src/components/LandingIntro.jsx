@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "../context/ThemeContext";
-import homeImgSrc from "../assets/home_img.webp";
+import homeImgSrc from "../assets/home_img.webp?inline";
+
+const sharedPortraitImg =
+  typeof Image !== "undefined" ? new Image() : null;
+if (sharedPortraitImg) {
+  sharedPortraitImg.decoding = "async";
+  sharedPortraitImg.src = homeImgSrc;
+  if (typeof sharedPortraitImg.decode === "function") {
+    sharedPortraitImg.decode().catch(() => {});
+  }
+}
 
 const FIRST_NAME = "Dhanaja";
 const SECOND_NAME = " V. Kulathunga";
@@ -85,19 +95,23 @@ function paintThemeBackground(ctx, width, height, dpr, isLight, portraitImg) {
   ctx.fillStyle = blueGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle low-opacity home_img.png portrait centered behind the name (desktop/tablet only)
+  // Subtle low-opacity home_img portrait centered behind the name (mobile, tablet & desktop)
   if (
-    width >= 768 &&
     portraitImg &&
     portraitImg.complete &&
     portraitImg.naturalWidth > 0 &&
     portraitImg.naturalHeight > 0
   ) {
+    const isMobile = width < 768;
     const aspect = portraitImg.naturalWidth / portraitImg.naturalHeight;
-    const targetH = Math.min(height * 0.9, Math.max(width * 0.72, 460));
+    const targetH = isMobile
+      ? Math.min(height * 0.78, Math.max(width * 1.18, 420))
+      : Math.min(height * 0.9, Math.max(width * 0.72, 460));
     const targetW = targetH * aspect;
     const drawX = (width - targetW) * 0.5;
-    const drawY = Math.max(height * 0.04, height * 0.5 - targetH * 0.44);
+    const drawY = isMobile
+      ? Math.max(height * 0.05, height * 0.48 - targetH * 0.46)
+      : Math.max(height * 0.04, height * 0.5 - targetH * 0.44);
 
     // Soft-feathered portrait mask so edges dissolve seamlessly into the backdrop
     const maskCanvas = document.createElement("canvas");
@@ -119,8 +133,22 @@ function paintThemeBackground(ctx, width, height, dpr, isLight, portraitImg) {
       mCtx.fillStyle = vMask;
       mCtx.fillRect(0, 0, width, height);
 
+      const hMask = mCtx.createLinearGradient(drawX, 0, drawX + targetW, 0);
+      hMask.addColorStop(0, "rgba(0, 0, 0, 0)");
+      hMask.addColorStop(0.14, "rgba(0, 0, 0, 1)");
+      hMask.addColorStop(0.86, "rgba(0, 0, 0, 1)");
+      hMask.addColorStop(1, "rgba(0, 0, 0, 0)");
+      mCtx.fillStyle = hMask;
+      mCtx.fillRect(0, 0, width, height);
+
       ctx.save();
-      ctx.globalAlpha = isLight ? 0.16 : 0.22;
+      ctx.globalAlpha = isMobile
+        ? isLight
+          ? 0.2
+          : 0.28
+        : isLight
+          ? 0.16
+          : 0.22;
       ctx.drawImage(maskCanvas, 0, 0, width, height);
       ctx.restore();
     }
@@ -933,7 +961,7 @@ function LandingIntro({ onComplete }) {
     let height = initialSize.h;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const portraitImg = new Image();
+    const portraitImg = sharedPortraitImg || new Image();
     let isDisposed = false;
 
     const bgCanvas = document.createElement("canvas");
@@ -983,8 +1011,8 @@ function LandingIntro({ onComplete }) {
 
     let shatterTriggered = false;
 
-    portraitImg.onload = () => {
-      if (!isDisposed && !shatterTriggered) {
+    const refreshPortraitBuffers = () => {
+      if (!isDisposed && !completedRef.current) {
         setupBuffers(false);
         if (prefersReducedMotion) {
           ctx.clearRect(0, 0, width, height);
@@ -992,7 +1020,21 @@ function LandingIntro({ onComplete }) {
         }
       }
     };
-    portraitImg.src = homeImgSrc;
+
+    if (!portraitImg.src) {
+      portraitImg.src = homeImgSrc;
+    }
+
+    if (portraitImg.complete && portraitImg.naturalWidth > 0) {
+      if (typeof portraitImg.decode === "function") {
+        portraitImg.decode().then(refreshPortraitBuffers).catch(() => {});
+      }
+    } else {
+      portraitImg.addEventListener("load", refreshPortraitBuffers, { once: true });
+      if (typeof portraitImg.decode === "function") {
+        portraitImg.decode().then(refreshPortraitBuffers).catch(() => {});
+      }
+    }
 
     setupBuffers(true);
 
@@ -1006,6 +1048,7 @@ function LandingIntro({ onComplete }) {
       }, 1300);
       return () => {
         isDisposed = true;
+        portraitImg.removeEventListener("load", refreshPortraitBuffers);
         window.clearTimeout(fadeTimer);
         window.clearTimeout(doneTimer);
       };
@@ -1435,6 +1478,7 @@ function LandingIntro({ onComplete }) {
 
     return () => {
       isDisposed = true;
+      portraitImg.removeEventListener("load", refreshPortraitBuffers);
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", handleResize);
       window.visualViewport?.removeEventListener("resize", handleResize);

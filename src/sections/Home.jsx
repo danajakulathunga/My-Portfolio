@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaWhatsapp } from "react-icons/fa";
-import homeImg from "../assets/home_img.webp";
+import homeImg from "../assets/home_img.webp?inline";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { useTypewriter } from "../hooks/useTypewriter";
 import { triggerSectionAnimation } from "../utils/animationUtils";
@@ -68,6 +68,7 @@ function Home() {
   const location = useLocation();
   const navigate = useNavigate();
   const { ref: sectionRef, animateClass } = useSectionAnimation({
+    initialVisible: true,
     threshold: 0.15,
     rootMargin: "0px",
   });
