@@ -943,9 +943,6 @@ function ProjectScreenshots({
           ? `${project.title} video demo`
           : `${project.title} screenshots`
       }
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
     >
       <div className="viewer-box">
         {/* Left Studio Stage — stays mounted across mode switches (zero fade) */}

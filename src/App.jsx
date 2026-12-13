@@ -84,6 +84,9 @@ function RouteSyncController() {
   const { image, openImage, closeImage } = useImageViewer();
   const isFirstMountRef = useRef(true);
   const imageRef = useRef(image);
+  const prevUrlRef = useRef(
+    `${location.pathname}${location.search}${location.hash}`,
+  );
 
   useEffect(() => {
     imageRef.current = image;
@@ -93,11 +96,19 @@ function RouteSyncController() {
     const isInitialMount = isFirstMountRef.current;
     isFirstMountRef.current = false;
 
+    const currentUrl = `${location.pathname}${location.search}${location.hash}`;
+    const sameRoute = prevUrlRef.current === currentUrl;
+    prevUrlRef.current = currentUrl;
+
     const target = resolveRouteTarget(location.pathname, location.hash);
 
     // Sync browser back/forward closing of certificate fullpage viewer
     if (!target.modalCert && imageRef.current?.meta?.certSlug) {
       closeImage();
+    }
+
+    if (!isInitialMount && sameRoute && !location.state?.scrollTo) {
+      return undefined;
     }
 
     if (location.state?.skipScroll) {

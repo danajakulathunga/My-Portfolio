@@ -12,6 +12,20 @@ export function ImageViewerProvider({ children }) {
       element: triggerEl,
       scrollY: window.scrollY,
     };
+    if (
+      !meta?.certSlug &&
+      typeof window !== "undefined" &&
+      !window.history.state?.fullpageImageViewer
+    ) {
+      window.history.pushState(
+        {
+          ...(window.history.state || {}),
+          fullpageImageViewer: true,
+        },
+        "",
+        window.location.href,
+      );
+    }
     setImage({ src, alt, meta });
     setZoom(1);
   }, []);
