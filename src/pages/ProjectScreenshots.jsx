@@ -321,7 +321,10 @@ function ProjectScreenshots({
   const navigate = useNavigate();
   const { openImage } = useImageViewer();
   const touchStartX = useRef(0);
+  const touchStartY = useRef(0);
   const touchEndX = useRef(0);
+  const touchEndY = useRef(0);
+  const touchMovedRef = useRef(false);
   const videoRef = useRef(null);
   const qualityCanvasRef = useRef(null);
   const videoFrameRef = useRef(null);
@@ -849,18 +852,35 @@ function ProjectScreenshots({
   }, [mode, next, prev, handleClose, togglePlayPause, isFullscreen, exitFullscreen, activeMenu]);
 
   const handleTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartX.current = touch.clientX;
+    touchStartY.current = touch.clientY;
+    touchEndX.current = touch.clientX;
+    touchEndY.current = touch.clientY;
+    touchMovedRef.current = false;
   };
 
   const handleTouchMove = (e) => {
-    touchEndX.current = e.touches[0].clientX;
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchEndX.current = touch.clientX;
+    touchEndY.current = touch.clientY;
+    if (
+      Math.abs(touchEndX.current - touchStartX.current) > 10 ||
+      Math.abs(touchEndY.current - touchStartY.current) > 10
+    ) {
+      touchMovedRef.current = true;
+    }
   };
 
   const handleTouchEnd = () => {
-    if (mode !== "screenshots") return;
-    const diff = touchStartX.current - touchEndX.current;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) next();
+    if (mode !== "screenshots" || !touchMovedRef.current) return;
+    touchMovedRef.current = false;
+    const diffX = touchStartX.current - touchEndX.current;
+    const diffY = touchStartY.current - touchEndY.current;
+    if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY) * 1.15) {
+      if (diffX > 0) next();
       else prev();
     }
   };
@@ -893,17 +913,18 @@ function ProjectScreenshots({
   if (!project) {
     return createPortal(
       <div className="viewer-backdrop" role="dialog" aria-label="Not found">
+        <button
+          type="button"
+          className="viewer-close"
+          onClick={handleClose}
+          aria-label="Close viewer"
+          title="Close (Esc)"
+        >
+          ✕
+        </button>
         <div className="viewer-box viewer-box--empty">
           <div className="viewer-sidebar-top">
             <h2 className="viewer-title">Project not found</h2>
-            <button
-              type="button"
-              className="viewer-close"
-              onClick={handleClose}
-              aria-label="Close viewer"
-            >
-              ✕
-            </button>
           </div>
           <p className="viewer-message">
             We couldn&apos;t locate that project. Return to projects.
@@ -944,6 +965,15 @@ function ProjectScreenshots({
           : `${project.title} screenshots`
       }
     >
+      <button
+        type="button"
+        className="viewer-close"
+        onClick={handleClose}
+        aria-label={isVideoMode ? "Close video viewer" : "Close viewer"}
+        title="Close (Esc)"
+      >
+        ✕
+      </button>
       <div className="viewer-box">
         {/* Left Studio Stage — stays mounted across mode switches (zero fade) */}
         <div
@@ -1378,15 +1408,6 @@ function ProjectScreenshots({
         <aside className="viewer-sidebar">
           <div className="viewer-sidebar-top">
             <span className="viewer-category-pill">{project.category}</span>
-            <button
-              type="button"
-              className="viewer-close"
-              onClick={handleClose}
-              aria-label={isVideoMode ? "Close video viewer" : "Close viewer"}
-              title="Close (Esc)"
-            >
-              ✕
-            </button>
           </div>
 
           <h2 className="viewer-title">{project.title}</h2>

@@ -439,6 +439,8 @@ function ViewerContent({ image, updateZoom, closeImage }) {
           type: transformRef.current.zoom > 1.02 ? "pan" : "single",
           startX: t.clientX,
           startY: t.clientY,
+          lastX: t.clientX,
+          lastY: t.clientY,
           startPanX: transformRef.current.pan.x,
           startPanY: transformRef.current.pan.y,
           startTime: Date.now(),
@@ -493,6 +495,8 @@ function ViewerContent({ image, updateZoom, closeImage }) {
 
       if (e.touches.length === 1) {
         const t = e.touches[0];
+        g.lastX = t.clientX;
+        g.lastY = t.clientY;
         const dx = t.clientX - g.startX;
         const dy = t.clientY - g.startY;
         if (Math.hypot(dx, dy) > 8) {
@@ -559,8 +563,8 @@ function ViewerContent({ image, updateZoom, closeImage }) {
       }
 
       const changed = e.changedTouches[0];
-      const endX = changed ? changed.clientX : g.startX;
-      const endY = changed ? changed.clientY : g.startY;
+      const endX = changed ? changed.clientX : (g.lastX ?? g.startX);
+      const endY = changed ? changed.clientY : (g.lastY ?? g.startY);
       const dx = endX - g.startX;
       const dy = endY - g.startY;
 
