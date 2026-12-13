@@ -5,8 +5,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { resolveRouteTarget } from "../utils/routeUtils";
 import "../styles/image-fullpage-viewer.css";
 
-const MAX_ZOOM = 8;
-const DOUBLE_TAP_ZOOM = 2.5;
+const MAX_ZOOM = 10;
+const DOUBLE_TAP_ZOOM = 2;
 
 function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   const containerRef = useRef(null);
@@ -14,6 +14,8 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   const hintTimerRef = useRef(null);
   const animTimerRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0, y: 0 });
+  const lastTouchEndTimeRef = useRef(0);
+  const suppressNextBackdropClickRef = useRef(false);
   const gestureRef = useRef(null);
 
   const gallery = useMemo(() => {
@@ -48,17 +50,25 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     );
   });
 
+  // Synchronous refs so rapid wheel / drag / pinch events never read stale values
   const zoomRef = useRef(zoom);
   const panRef = useRef(pan);
   const galleryIndexRef = useRef(galleryIndex);
 
-  useEffect(() => {
-    zoomRef.current = zoom;
-  }, [zoom]);
+  const setZoomSync = useCallback(
+    (nextZoom) => {
+      const clamped = Math.max(1, Math.min(nextZoom, MAX_ZOOM));
+      zoomRef.current = clamped;
+      updateZoom(clamped);
+      return clamped;
+    },
+    [updateZoom],
+  );
 
-  useEffect(() => {
-    panRef.current = pan;
-  }, [pan]);
+  const setPanSync = useCallback((nextPan) => {
+    panRef.current = nextPan;
+    setPan(nextPan);
+  }, []);
 
   useEffect(() => {
     galleryIndexRef.current = galleryIndex;
@@ -75,7 +85,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     setShowMobileHint(false);
   }, []);
 
-  // Auto-hide 5-second mobile instruction message
+  // Auto-hide 5-second mobile instruction messages
   useEffect(() => {
     if (!showMobileHint) return undefined;
     hintTimerRef.current = window.setTimeout(() => {
@@ -107,7 +117,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   }, []);
 
   const clampPan = useCallback((nextPan, targetZoom) => {
-    if (targetZoom <= 1.01) return { x: 0, y: 0 };
+    if (targetZoom <= 1.02) return { x: 0, y: 0 };
     const container = containerRef.current;
     const img = imgRef.current;
     if (!container || !img) return nextPan;
@@ -126,14 +136,23 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     };
   }, []);
 
+  const resetZoomCentered = useCallback(
+    (animate = true) => {
+      if (animate) triggerZoomAnimation();
+      setZoomSync(1);
+      setPanSync({ x: 0, y: 0 });
+    },
+    [setPanSync, setZoomSync, triggerZoomAnimation],
+  );
+
   const applyZoomAtPoint = useCallback(
     (targetZoom, clientX, clientY, animate = false) => {
       const clampedZoom = Math.max(1, Math.min(targetZoom, MAX_ZOOM));
       if (animate) triggerZoomAnimation();
 
       if (clampedZoom <= 1.02) {
-        updateZoom(1);
-        setPan({ x: 0, y: 0 });
+        setZoomSync(1);
+        setPanSync({ x: 0, y: 0 });
         return;
       }
 
@@ -141,7 +160,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
 
       const container = containerRef.current;
       if (!container) {
-        updateZoom(clampedZoom);
+        setZoomSync(clampedZoom);
         return;
       }
 
@@ -150,7 +169,8 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       const cy = rect.top + rect.height / 2;
       const dx = clientX - cx;
       const dy = clientY - cy;
-      const scaleRatio = clampedZoom / Math.max(1, zoomRef.current);
+      const prevZoom = Math.max(1, zoomRef.current);
+      const scaleRatio = clampedZoom / prevZoom;
 
       const nextPan = clampPan(
         {
@@ -160,10 +180,16 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
         clampedZoom,
       );
 
-      updateZoom(clampedZoom);
-      setPan(nextPan);
+      setZoomSync(clampedZoom);
+      setPanSync(nextPan);
     },
-    [clampPan, dismissMobileHint, triggerZoomAnimation, updateZoom],
+    [
+      clampPan,
+      dismissMobileHint,
+      setPanSync,
+      setZoomSync,
+      triggerZoomAnimation,
+    ],
   );
 
   const goToGalleryIndex = useCallback(
@@ -172,28 +198,42 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       const wrapped = (nextIdx + gallery.length) % gallery.length;
       dismissMobileHint();
       setSwipeOffsetX(0);
-      setPan({ x: 0, y: 0 });
-      updateZoom(1);
+      setZoomSync(1);
+      setPanSync({ x: 0, y: 0 });
       setGalleryIndex(wrapped);
       image?.meta?.onIndexChange?.(wrapped);
     },
-    [dismissMobileHint, gallery, image?.meta, updateZoom],
+    [dismissMobileHint, gallery, image?.meta, setPanSync, setZoomSync],
   );
 
-  // Desktop wheel zoom
+  // Desktop mouse wheel zoom in/out
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
 
     const handleWheel = (e) => {
       e.preventDefault();
-      const delta = e.deltaY > 0 ? -0.25 : 0.25;
-      applyZoomAtPoint(zoomRef.current + delta, e.clientX, e.clientY, false);
+      const factor = e.deltaY > 0 ? 0.85 : 1.18;
+      const nextZoom = zoomRef.current * factor;
+      applyZoomAtPoint(nextZoom, e.clientX, e.clientY, false);
     };
 
     container.addEventListener("wheel", handleWheel, { passive: false });
     return () => container.removeEventListener("wheel", handleWheel);
   }, [applyZoomAtPoint]);
+
+  // Keep pan centered/clamped on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (zoomRef.current <= 1.02) {
+        setPanSync({ x: 0, y: 0 });
+      } else {
+        setPanSync(clampPan(panRef.current, zoomRef.current));
+      }
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [clampPan, setPanSync]);
 
   // Keyboard navigation & background scroll lock
   useEffect(() => {
@@ -237,10 +277,12 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     };
   }, [goToGalleryIndex, handleClose, hasProjectGallery]);
 
-  // Desktop mouse drag when zoomed
+  // Desktop left-button drag ONLY moves image when zoomed (> 1x), staying put on release
   const handleMouseDown = (e) => {
-    if (e.button !== 0 || zoomRef.current <= 1.02) return;
+    if (e.button !== 0) return;
+    if (zoomRef.current <= 1.02) return;
     if (e.target !== imgRef.current) return;
+
     e.preventDefault();
     setIsGesturing(true);
     gestureRef.current = {
@@ -250,6 +292,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       startPanX: panRef.current.x,
       startPanY: panRef.current.y,
       moved: false,
+      startedOnImage: true,
     };
   };
 
@@ -259,38 +302,52 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       if (!g || g.type !== "mouse-pan") return;
       const dx = e.clientX - g.startX;
       const dy = e.clientY - g.startY;
-      if (Math.hypot(dx, dy) > 4) g.moved = true;
-      setPan(
+      if (Math.hypot(dx, dy) > 3) g.moved = true;
+      setPanSync(
         clampPan(
           { x: g.startPanX + dx, y: g.startPanY + dy },
           zoomRef.current,
         ),
       );
     };
+
     const onMouseUp = () => {
-      if (gestureRef.current?.type === "mouse-pan") {
-        gestureRef.current = null;
-        setIsGesturing(false);
+      const g = gestureRef.current;
+      if (g?.type !== "mouse-pan") return;
+      if (g.moved || g.startedOnImage) {
+        suppressNextBackdropClickRef.current = true;
+        window.setTimeout(() => {
+          suppressNextBackdropClickRef.current = false;
+        }, 0);
       }
+      gestureRef.current = null;
+      setIsGesturing(false);
     };
+
     window.addEventListener("mousemove", onMouseMove, { passive: true });
     window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("blur", onMouseUp);
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("blur", onMouseUp);
     };
-  }, [clampPan]);
+  }, [clampPan, setPanSync]);
 
+  // Desktop double-click recycle: zoom in slightly (2x) <-> zoom out centered (1x)
   const handleImageDoubleClick = (e) => {
     e.stopPropagation();
-    if (zoomRef.current > 1.05) {
-      applyZoomAtPoint(1, e.clientX, e.clientY, true);
+    // Ignore synthetic dblclick fired by mobile browsers right after touch
+    if (Date.now() - lastTouchEndTimeRef.current < 650) return;
+
+    if (zoomRef.current > 1.02) {
+      resetZoomCentered(true);
     } else {
       applyZoomAtPoint(DOUBLE_TAP_ZOOM, e.clientX, e.clientY, true);
     }
   };
 
-  // Mobile Touch Gestures: Pinch Zoom, Double-Tap Zoom, Pan when zoomed, Swipe when unzoomed
+  // Mobile Touch Gestures: Pinch Zoom, Double-Tap Zoom, 1-Finger Pan when zoomed, Swipe when unzoomed
   const handleTouchStart = (e) => {
     if (e.touches.length === 2) {
       e.preventDefault();
@@ -346,29 +403,26 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       const nextZoom = Math.max(1, Math.min(rawZoom, MAX_ZOOM));
 
       const container = containerRef.current;
-      if (container && nextZoom > 1.01) {
+      if (container && nextZoom > 1.02) {
         const rect = container.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         const dx = midX - cx;
         const dy = midY - cy;
-        const scaleRatio = nextZoom / Math.max(1, zoomRef.current);
+        const prevZoom = Math.max(1, zoomRef.current);
+        const scaleRatio = nextZoom / prevZoom;
 
         const panX =
-          dx -
-          (dx - panRef.current.x) * scaleRatio +
-          (midX - g.prevMidX);
+          dx - (dx - panRef.current.x) * scaleRatio + (midX - g.prevMidX);
         const panY =
-          dy -
-          (dy - panRef.current.y) * scaleRatio +
-          (midY - g.prevMidY);
+          dy - (dy - panRef.current.y) * scaleRatio + (midY - g.prevMidY);
 
-        setPan(clampPan({ x: panX, y: panY }, nextZoom));
+        setPanSync(clampPan({ x: panX, y: panY }, nextZoom));
       } else {
-        setPan({ x: 0, y: 0 });
+        setPanSync({ x: 0, y: 0 });
       }
 
-      updateZoom(nextZoom);
+      setZoomSync(nextZoom);
       g.prevMidX = midX;
       g.prevMidY = midY;
       return;
@@ -385,7 +439,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       if (g.type === "pan" && zoomRef.current > 1.02) {
         e.preventDefault();
         setIsGesturing(true);
-        setPan(
+        setPanSync(
           clampPan(
             { x: g.startPanX + dx, y: g.startPanY + dy },
             zoomRef.current,
@@ -409,9 +463,10 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   };
 
   const handleTouchEnd = (e) => {
+    lastTouchEndTimeRef.current = Date.now();
     const g = gestureRef.current;
 
-    // Transitioning from 2-finger pinch to 1 finger still down
+    // Transitioning from 2-finger pinch to 1 finger remaining
     if (e.touches.length === 1 && g?.type === "pinch") {
       const t = e.touches[0];
       gestureRef.current = {
@@ -434,8 +489,12 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     if (!g) return;
 
     if (g.type === "pinch") {
+      suppressNextBackdropClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextBackdropClickRef.current = false;
+      }, 0);
       if (zoomRef.current <= 1.06) {
-        applyZoomAtPoint(1, window.innerWidth / 2, window.innerHeight / 2, true);
+        resetZoomCentered(true);
       }
       gestureRef.current = null;
       return;
@@ -446,6 +505,13 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     const endY = changed ? changed.clientY : g.startY;
     const dx = endX - g.startX;
     const dy = endY - g.startY;
+
+    if (g.moved || g.isOnImage) {
+      suppressNextBackdropClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextBackdropClickRef.current = false;
+      }, 0);
+    }
 
     // Horizontal swipe between project card images when unzoomed
     if (
@@ -466,21 +532,18 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
 
     setSwipeOffsetX(0);
 
-    // Double-tap detection on image
-    if (
-      !g.moved &&
-      g.isOnImage &&
-      Date.now() - g.startTime < 280
-    ) {
+    // Double-tap recycle on image: zoom in slightly (2x) <-> zoom out centered (1x)
+    if (!g.moved && g.isOnImage && Date.now() - g.startTime < 280) {
       const now = Date.now();
       const prev = lastTapRef.current;
       if (
         now - prev.time < 320 &&
         Math.hypot(endX - prev.x, endY - prev.y) < 38
       ) {
+        e.preventDefault();
         lastTapRef.current = { time: 0, x: 0, y: 0 };
-        if (zoomRef.current > 1.05) {
-          applyZoomAtPoint(1, endX, endY, true);
+        if (zoomRef.current > 1.02) {
+          resetZoomCentered(true);
         } else {
           applyZoomAtPoint(DOUBLE_TAP_ZOOM, endX, endY, true);
         }
@@ -494,6 +557,10 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   };
 
   const handleBackdropClick = (e) => {
+    if (suppressNextBackdropClickRef.current) {
+      suppressNextBackdropClickRef.current = false;
+      return;
+    }
     if (gestureRef.current?.moved) return;
     if (
       e.target === e.currentTarget ||
@@ -512,10 +579,6 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
         ? "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)"
         : "transform 0.12s ease-out",
   };
-
-  const hintMessage = hasProjectGallery
-    ? "Double-tap or pinch to zoom · Drag to pan · Swipe left or right for more images"
-    : "Double-tap or pinch to zoom · Drag to move · Double-tap or pinch in to reset";
 
   return createPortal(
     <div
@@ -594,23 +657,46 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
 
       {showMobileHint && zoom <= 1.02 && (
         <div
-          className="fullpage-viewer-mobile-toast"
-          role="status"
-          aria-live="polite"
+          className="fullpage-viewer-mobile-toast-stack"
           onClick={(e) => {
             e.stopPropagation();
             dismissMobileHint();
           }}
         >
-          <span className="fullpage-viewer-toast-dot" aria-hidden="true" />
-          <span className="fullpage-viewer-toast-text">{hintMessage}</span>
-          <span className="fullpage-viewer-toast-progress" aria-hidden="true" />
+          {hasProjectGallery && (
+            <div
+              className="fullpage-viewer-mobile-toast fullpage-viewer-mobile-toast--swipe"
+              role="status"
+              aria-live="polite"
+            >
+              <span
+                className="fullpage-viewer-toast-dot fullpage-viewer-toast-dot--blue"
+                aria-hidden="true"
+              />
+              <span className="fullpage-viewer-toast-text">
+                Swipe left or right to switch between project images
+              </span>
+              <span className="fullpage-viewer-toast-progress" aria-hidden="true" />
+            </div>
+          )}
+
+          <div
+            className="fullpage-viewer-mobile-toast"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="fullpage-viewer-toast-dot" aria-hidden="true" />
+            <span className="fullpage-viewer-toast-text">
+              Double-tap or pinch to zoom · Drag to move · Double-tap or pinch in to reset
+            </span>
+            <span className="fullpage-viewer-toast-progress" aria-hidden="true" />
+          </div>
         </div>
       )}
 
       {!showMobileHint && zoom > 1.02 && (
         <div className="fullpage-viewer-hint">
-          {Math.round(zoom * 100)}% · Drag to move · Double-tap or pinch in to reset
+          {Math.round(zoom * 100)}% · Drag to move · Double-click or double-tap to reset
         </div>
       )}
     </div>,
