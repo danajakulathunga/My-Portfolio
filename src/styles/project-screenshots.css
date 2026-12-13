@@ -19,7 +19,8 @@
   justify-content: center;
   z-index: 2000;
   overflow: hidden;
-  padding: clamp(0.75rem, 2vw, 1.75rem);
+  padding: max(3.6rem, calc(env(safe-area-inset-top) + 3.2rem))
+    clamp(0.75rem, 2vw, 1.75rem) clamp(0.75rem, 2vw, 1.75rem);
   animation: viewerBackdropFadeIn 0.2s ease-out;
 }
 
@@ -36,8 +37,8 @@
   position: relative;
   max-width: 1420px;
   width: 100%;
-  height: min(88dvh, 820px);
-  max-height: calc(100dvh - 1.5rem);
+  height: min(86dvh, 820px);
+  max-height: 100%;
   border-radius: 24px;
   border: 1px solid rgba(249, 115, 22, 0.3);
   background: #060a15;
@@ -867,25 +868,35 @@
 }
 
 .viewer-close {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  position: fixed;
+  top: max(0.85rem, env(safe-area-inset-top));
+  right: clamp(0.85rem, 2vw, 1.5rem);
+  z-index: 2010;
+  background: rgba(13, 21, 42, 0.88);
+  border: 1px solid rgba(249, 115, 22, 0.45);
   color: #f8fafc;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1rem;
+  font-size: 1.15rem;
   flex-shrink: 0;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
 
 .viewer-close:hover {
-  background: linear-gradient(135deg, #f97316, #ea580c);
-  border-color: #fb923c;
+  background: linear-gradient(135deg, #f97316, #2563eb);
+  border-color: rgba(255, 255, 255, 0.7);
   transform: scale(1.08);
+}
+
+.viewer-close:active {
+  transform: scale(0.95);
 }
 
 .viewer-title {
@@ -1201,14 +1212,14 @@
 
 @media (max-width: 960px) {
   .viewer-backdrop {
-    padding: 0.65rem;
+    padding: max(3.5rem, calc(env(safe-area-inset-top) + 3.1rem)) 0.65rem 0.65rem;
   }
 
   .viewer-box {
     display: flex;
     flex-direction: column;
     height: auto;
-    max-height: calc(100dvh - 1.3rem);
+    max-height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -1282,12 +1293,19 @@
 
 @media (max-width: 560px) {
   .viewer-backdrop {
-    padding: 0.45rem;
+    padding: max(3.35rem, calc(env(safe-area-inset-top) + 3rem)) 0.45rem 0.45rem;
+  }
+
+  .viewer-close {
+    width: 40px;
+    height: 40px;
+    font-size: 1.05rem;
+    right: 0.65rem;
   }
 
   .viewer-box {
     border-radius: 18px;
-    max-height: calc(100dvh - 0.9rem);
+    max-height: 100%;
   }
 
   .viewer-stage {
@@ -1690,9 +1708,10 @@
 }
 
 :root[data-theme="light"] .viewer-close {
-  background: rgba(15, 23, 42, 0.05);
-  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(234, 88, 12, 0.34);
   color: #0f172a;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
 }
 
 :root[data-theme="light"] .viewer-close:hover {
