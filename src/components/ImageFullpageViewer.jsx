@@ -3,6 +3,7 @@ import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { resolveRouteTarget } from "../utils/routeUtils";
+import { preloadImage } from "../utils/preloadUtils";
 import "../styles/image-fullpage-viewer.css";
 
 const MAX_ZOOM = 10;
@@ -72,7 +73,13 @@ function ViewerContent({ image, updateZoom, closeImage }) {
 
   useEffect(() => {
     galleryIndexRef.current = galleryIndex;
-  }, [galleryIndex]);
+    if (gallery && gallery.length > 1) {
+      const nextIdx = (galleryIndex + 1) % gallery.length;
+      const prevIdx = (galleryIndex - 1 + gallery.length) % gallery.length;
+      preloadImage(gallery[nextIdx].src, { priority: "high" });
+      preloadImage(gallery[prevIdx].src, { priority: "high" });
+    }
+  }, [gallery, galleryIndex]);
 
   const hasProjectGallery = Boolean(gallery && gallery.length > 1);
   const activeItem = gallery ? gallery[galleryIndex] || gallery[0] : image;
@@ -152,7 +159,7 @@ function ViewerContent({ image, updateZoom, closeImage }) {
     animTimerRef.current = window.setTimeout(() => {
       setIsAnimating(false);
       animTimerRef.current = null;
-    }, 180);
+    }, 240);
   }, []);
 
   // Allow free panning anywhere in viewport while keeping at least 64px of image reachable
@@ -176,22 +183,29 @@ function ViewerContent({ image, updateZoom, closeImage }) {
     };
   }, []);
 
-  const resetZoomCentered = useCallback(() => {
-    if (animTimerRef.current) {
-      window.clearTimeout(animTimerRef.current);
-      animTimerRef.current = null;
-    }
-    setIsGesturing(false);
-    setIsAnimating(false);
-    setTransformSync(1, { x: 0, y: 0 });
-  }, [setTransformSync]);
+  const resetZoomCentered = useCallback(
+    (animate = true) => {
+      setIsGesturing(false);
+      if (animate) {
+        triggerZoomAnimation();
+      } else {
+        if (animTimerRef.current) {
+          window.clearTimeout(animTimerRef.current);
+          animTimerRef.current = null;
+        }
+        setIsAnimating(false);
+      }
+      setTransformSync(1, { x: 0, y: 0 });
+    },
+    [setTransformSync, triggerZoomAnimation],
+  );
 
   const applyZoomAtPoint = useCallback(
     (targetZoom, clientX, clientY, animate = false) => {
       const clampedZoom = Math.max(1, Math.min(targetZoom, MAX_ZOOM));
 
       if (clampedZoom <= 1.02) {
-        resetZoomCentered();
+        resetZoomCentered(animate);
         return;
       }
 
@@ -371,7 +385,7 @@ function ViewerContent({ image, updateZoom, closeImage }) {
     if (Date.now() - lastTouchEndTimeRef.current < 650) return;
 
     if (transformRef.current.zoom > 1.02) {
-      resetZoomCentered();
+      resetZoomCentered(true);
     } else {
       applyZoomAtPoint(DOUBLE_TAP_ZOOM, e.clientX, e.clientY, true);
     }
@@ -387,7 +401,7 @@ function ViewerContent({ image, updateZoom, closeImage }) {
       if (
         e.target instanceof Element &&
         e.target.closest(
-          ".fullpage-viewer-close, .fullpage-viewer-nav, .fullpage-viewer-mobile-toast-stack",
+          ".fullpage-viewer-close, .fullpage-viewer-nav, .fullpage-viewer-mobile-toast",
         )
       ) {
         return;
@@ -538,7 +552,7 @@ function ViewerContent({ image, updateZoom, closeImage }) {
 
       if (g.type === "pinch") {
         if (transformRef.current.zoom <= 1.06) {
-          resetZoomCentered();
+          resetZoomCentered(true);
         }
         gestureRef.current = null;
         return;
@@ -581,7 +595,7 @@ function ViewerContent({ image, updateZoom, closeImage }) {
           e.preventDefault();
           lastTapRef.current = { time: 0, x: 0, y: 0 };
           if (transformRef.current.zoom > 1.02) {
-            resetZoomCentered();
+            resetZoomCentered(true);
           } else {
             applyZoomAtPoint(DOUBLE_TAP_ZOOM, endX, endY, true);
           }
@@ -627,7 +641,7 @@ function ViewerContent({ image, updateZoom, closeImage }) {
     transition: isGesturing
       ? "none"
       : isAnimating
-        ? "transform 0.18s ease-out"
+        ? "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)"
         : "none",
   };
 
@@ -703,18 +717,22 @@ function ViewerContent({ image, updateZoom, closeImage }) {
 
       {showMobileHint && transform.zoom <= 1.02 && (
         <div
-          className="fullpage-viewer-mobile-toast-stack"
+          className="fullpage-viewer-mobile-toast"
+          role="status"
+          aria-live="polite"
           onClick={(e) => {
             e.stopPropagation();
             dismissMobileHint();
           }}
         >
+          <div className="fullpage-viewer-toast-row">
+            <span className="fullpage-viewer-toast-dot" aria-hidden="true" />
+            <span className="fullpage-viewer-toast-text">
+              Double-tap or pinch to zoom · Drag to move · Double-tap or pinch in to reset
+            </span>
+          </div>
           {hasProjectGallery && (
-            <div
-              className="fullpage-viewer-mobile-toast fullpage-viewer-mobile-toast--swipe"
-              role="status"
-              aria-live="polite"
-            >
+            <div className="fullpage-viewer-toast-row fullpage-viewer-toast-row--swipe">
               <span
                 className="fullpage-viewer-toast-dot fullpage-viewer-toast-dot--blue"
                 aria-hidden="true"
@@ -722,21 +740,9 @@ function ViewerContent({ image, updateZoom, closeImage }) {
               <span className="fullpage-viewer-toast-text">
                 Swipe left or right to switch between project images
               </span>
-              <span className="fullpage-viewer-toast-progress" aria-hidden="true" />
             </div>
           )}
-
-          <div
-            className="fullpage-viewer-mobile-toast"
-            role="status"
-            aria-live="polite"
-          >
-            <span className="fullpage-viewer-toast-dot" aria-hidden="true" />
-            <span className="fullpage-viewer-toast-text">
-              Double-tap or pinch to zoom · Drag to move · Double-tap or pinch in to reset
-            </span>
-            <span className="fullpage-viewer-toast-progress" aria-hidden="true" />
-          </div>
+          <span className="fullpage-viewer-toast-progress" aria-hidden="true" />
         </div>
       )}
 
