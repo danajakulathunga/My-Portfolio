@@ -4,8 +4,8 @@
   inset: 0;
   background: radial-gradient(
     ellipse at 50% 35%,
-    rgba(13, 21, 42, 0.56) 0%,
-    rgba(4, 7, 15, 0.74) 100%
+    rgba(13, 21, 42, 0.62) 0%,
+    rgba(4, 7, 15, 0.82) 100%
   );
   backdrop-filter: blur(18px) saturate(125%);
   -webkit-backdrop-filter: blur(18px) saturate(125%);
@@ -15,17 +15,20 @@
   justify-content: center;
   cursor: zoom-out;
   overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .fullpage-viewer-container {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(0.75rem, 2.5vw, 2.5rem);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  touch-action: none;
 }
 
 .fullpage-viewer-image {
@@ -37,13 +40,19 @@
   display: block;
   border-radius: 12px;
   box-shadow: 0 28px 75px rgba(0, 0, 0, 0.75);
-  transition: transform 0.1s ease-out;
-  cursor: grab;
+  cursor: zoom-in;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
+  touch-action: none;
+  will-change: transform;
 }
 
-.fullpage-viewer-image:active {
+.fullpage-viewer-image.is-zoomed {
+  cursor: grab;
+}
+
+.fullpage-viewer-image.is-zoomed:active {
   cursor: grabbing;
 }
 
@@ -62,9 +71,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2501;
+  z-index: 2502;
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .fullpage-viewer-close:hover {
@@ -77,40 +87,221 @@
   transform: scale(0.95);
 }
 
+.fullpage-viewer-counter {
+  position: fixed;
+  top: 1.5rem;
+  left: 1.5rem;
+  z-index: 2502;
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(13, 21, 42, 0.86);
+  border: 1px solid rgba(249, 115, 22, 0.38);
+  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+
+.fullpage-viewer-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2502;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+  background: rgba(13, 21, 42, 0.85);
+  color: #f8fafc;
+  font-size: 1.65rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.fullpage-viewer-nav--prev {
+  left: 1.25rem;
+}
+
+.fullpage-viewer-nav--next {
+  right: 1.25rem;
+}
+
+.fullpage-viewer-nav:hover {
+  background: linear-gradient(135deg, #f97316, #2563eb);
+  border-color: rgba(255, 255, 255, 0.7);
+  transform: translateY(-50%) scale(1.08);
+}
+
 .fullpage-viewer-hint {
   position: fixed;
-  bottom: 1.5rem;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   background: rgba(13, 21, 42, 0.88);
   color: #cbd5e1;
-  padding: 0.6rem 1.25rem;
+  padding: 0.55rem 1.15rem;
   border-radius: 999px;
-  font-size: 0.84rem;
-  z-index: 2501;
+  font-size: 0.82rem;
+  z-index: 2502;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(249, 115, 22, 0.35);
   white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 5-Second Mobile Touch Instruction Toast */
+.fullpage-viewer-mobile-toast {
+  position: fixed;
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2503;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(92vw, 420px);
+  padding: 0.7rem 1rem 0.82rem;
+  border-radius: 14px;
+  background: rgba(9, 14, 28, 0.94);
+  border: 1px solid rgba(249, 115, 22, 0.45);
+  box-shadow:
+    0 18px 40px rgba(2, 6, 23, 0.72),
+    0 0 24px rgba(37, 99, 235, 0.2);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f1f5f9;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow: hidden;
+  cursor: pointer;
+  animation: fullpageToastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fullpageToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.fullpage-viewer-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #f97316, #fbbf24);
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.85);
+}
+
+.fullpage-viewer-toast-text {
+  flex: 1;
+}
+
+.fullpage-viewer-toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, #f97316, #fbbf24, #2563eb);
+  transform-origin: left center;
+  animation: fullpageToastTimer 5s linear forwards;
+}
+
+@keyframes fullpageToastTimer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @media (max-width: 768px) {
+  .fullpage-viewer-container {
+    padding: 0.5rem;
+  }
+
   .fullpage-viewer-close {
-    top: 1rem;
-    right: 1rem;
+    top: max(0.85rem, env(safe-area-inset-top));
+    right: 0.85rem;
     width: 40px;
     height: 40px;
     font-size: 1.1rem;
   }
 
+  .fullpage-viewer-counter {
+    top: max(0.85rem, env(safe-area-inset-top));
+    left: 0.85rem;
+    padding: 0.36rem 0.78rem;
+    font-size: 0.76rem;
+  }
+
+  .fullpage-viewer-nav {
+    display: none;
+  }
+
   .fullpage-viewer-hint {
-    bottom: 1rem;
+    bottom: max(0.95rem, env(safe-area-inset-bottom));
     padding: 0.45rem 0.9rem;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     max-width: 90vw;
     white-space: normal;
     text-align: center;
     line-height: 1.35;
-    overflow: visible;
-    text-overflow: clip;
   }
+
+  .fullpage-viewer-mobile-toast {
+    bottom: max(0.95rem, env(safe-area-inset-bottom));
+    padding: 0.62rem 0.9rem 0.74rem;
+    font-size: 0.76rem;
+  }
+}
+
+/* Light Theme Overrides */
+:root[data-theme="light"] .fullpage-viewer-backdrop {
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    rgba(241, 245, 249, 0.78) 0%,
+    rgba(226, 232, 240, 0.88) 100%
+  );
+}
+
+:root[data-theme="light"] .fullpage-viewer-close,
+:root[data-theme="light"] .fullpage-viewer-counter,
+:root[data-theme="light"] .fullpage-viewer-nav,
+:root[data-theme="light"] .fullpage-viewer-hint {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(234, 88, 12, 0.34);
+  color: #0f172a;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .fullpage-viewer-close:hover,
+:root[data-theme="light"] .fullpage-viewer-nav:hover {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .fullpage-viewer-mobile-toast {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(234, 88, 12, 0.42);
+  color: #0f172a;
+  box-shadow:
+    0 16px 36px rgba(15, 23, 42, 0.18),
+    0 0 20px rgba(249, 115, 22, 0.12);
 }

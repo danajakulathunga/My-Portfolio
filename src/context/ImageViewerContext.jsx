@@ -32,7 +32,7 @@ export function ImageViewerProvider({ children }) {
   }, []);
 
   const updateZoom = useCallback((newZoom) => {
-    setZoom(Math.max(1, Math.min(newZoom, 5)));
+    setZoom(Math.max(1, Math.min(newZoom, 8)));
   }, []);
 
   return (
