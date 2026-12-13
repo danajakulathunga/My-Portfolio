@@ -23,7 +23,7 @@ function Achievements() {
       getAchievementImageUrl(cert.image),
       cert.title,
       triggerEl,
-      { certSlug: cert.slug },
+      { source: "achievement", certSlug: cert.slug },
     );
     const basePath = location.pathname.startsWith("/achievements")
       ? "/achievements"

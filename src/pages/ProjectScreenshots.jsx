@@ -1348,6 +1348,15 @@ function ProjectScreenshots({
                       images[index],
                       `${project.title} screenshot ${index + 1}`,
                       e.currentTarget,
+                      {
+                        source: "project",
+                        gallery: images.map((src, i) => ({
+                          src,
+                          alt: `${project.title} screenshot ${i + 1}`,
+                        })),
+                        initialIndex: index,
+                        onIndexChange: setIndex,
+                      },
                     )
                   }
                   title="Click to view full size"

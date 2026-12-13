@@ -12,6 +12,7 @@ import {
   projectsData,
 } from "../data/projectsData";
 import ProjectActionButtons from "../components/ProjectActionButtons";
+import { useImageViewer } from "../context/ImageViewerContext";
 import { useSectionAnimation } from "../hooks/useSectionAnimation";
 import { preloadProjectGallery, preloadVideoStart } from "../utils/preloadUtils";
 import { resolveRouteTarget } from "../utils/routeUtils";
@@ -20,6 +21,7 @@ import "../styles/project-screenshots.css";
 function Projects() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { openImage } = useImageViewer();
   const resolved = resolveRouteTarget(location.pathname, location.hash);
   const [localCategory, setLocalCategory] = useState("all");
   const { ref: sectionRef, animateClass } = useSectionAnimation({
@@ -267,6 +269,29 @@ function Projects() {
                       loading="lazy"
                       decoding="async"
                       sizes="(max-width: 640px) 94vw, (max-width: 960px) 46vw, 24vw"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const gallery = [
+                          project.image,
+                          ...(project.screenshots || []),
+                        ]
+                          .filter(
+                            (src, idx, arr) =>
+                              Boolean(src) && arr.indexOf(src) === idx,
+                          )
+                          .map((src, i) => ({
+                            src,
+                            alt:
+                              i === 0
+                                ? project.title
+                                : `${project.title} screenshot ${i}`,
+                          }));
+                        openImage(project.image, project.title, e.currentTarget, {
+                          source: "project",
+                          gallery,
+                          initialIndex: 0,
+                        });
+                      }}
                     />
                   )}
                 </div>
