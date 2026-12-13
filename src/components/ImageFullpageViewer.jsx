@@ -8,15 +8,18 @@ import "../styles/image-fullpage-viewer.css";
 const MAX_ZOOM = 10;
 const DOUBLE_TAP_ZOOM = 2;
 
-function ViewerContent({ image, zoom, updateZoom, handleClose }) {
+function ViewerContent({ image, updateZoom, closeImage }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const containerRef = useRef(null);
   const imgRef = useRef(null);
   const hintTimerRef = useRef(null);
   const animTimerRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0, y: 0 });
   const lastTouchEndTimeRef = useRef(0);
-  const suppressNextBackdropClickRef = useRef(false);
   const gestureRef = useRef(null);
+  const closingViaHistoryRef = useRef(false);
 
   const gallery = useMemo(() => {
     if (
@@ -37,38 +40,35 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   }, [gallery, image?.meta?.initialIndex]);
 
   const [galleryIndex, setGalleryIndex] = useState(initialIdx);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  // Single atomic transform state so zoom and pan always commit in the exact same render
+  const [transform, setTransform] = useState({ zoom: 1, pan: { x: 0, y: 0 } });
   const [swipeOffsetX, setSwipeOffsetX] = useState(0);
   const [isGesturing, setIsGesturing] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
 
+  // Only show touch instruction messages on touch/mobile devices (never on desktop web)
   const [showMobileHint, setShowMobileHint] = useState(() => {
     if (typeof window === "undefined") return false;
-    return (
-      window.innerWidth <= 960 ||
-      window.matchMedia("(hover: none), (pointer: coarse)").matches
-    );
+    return window.matchMedia("(hover: none), (pointer: coarse)").matches;
   });
 
-  // Synchronous refs so rapid wheel / drag / pinch events never read stale values
-  const zoomRef = useRef(zoom);
-  const panRef = useRef(pan);
+  const transformRef = useRef(transform);
   const galleryIndexRef = useRef(galleryIndex);
 
-  const setZoomSync = useCallback(
-    (nextZoom) => {
-      const clamped = Math.max(1, Math.min(nextZoom, MAX_ZOOM));
-      zoomRef.current = clamped;
-      updateZoom(clamped);
-      return clamped;
+  const setTransformSync = useCallback(
+    (nextZoom, nextPan) => {
+      const clampedZoom = Math.max(1, Math.min(nextZoom, MAX_ZOOM));
+      const resolved = {
+        zoom: clampedZoom,
+        pan: clampedZoom <= 1.02 ? { x: 0, y: 0 } : nextPan,
+      };
+      transformRef.current = resolved;
+      setTransform(resolved);
+      updateZoom(clampedZoom);
+      return resolved;
     },
     [updateZoom],
   );
-
-  const setPanSync = useCallback((nextPan) => {
-    panRef.current = nextPan;
-    setPan(nextPan);
-  }, []);
 
   useEffect(() => {
     galleryIndexRef.current = galleryIndex;
@@ -76,6 +76,45 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
 
   const hasProjectGallery = Boolean(gallery && gallery.length > 1);
   const activeItem = gallery ? gallery[galleryIndex] || gallery[0] : image;
+
+  const performClose = useCallback(() => {
+    closeImage();
+    const resolved = resolveRouteTarget(location.pathname, location.hash);
+    if (resolved.modalCert) {
+      const basePath = location.pathname.startsWith("/achievements")
+        ? "/achievements"
+        : "/qualifications";
+      navigate(basePath, { replace: true, state: { skipScroll: true } });
+    }
+  }, [closeImage, location.hash, location.pathname, navigate]);
+
+  // Sync mobile/browser Back button so pressing Back closes fullscreen viewer and returns to preview box
+  useEffect(() => {
+    if (image?.meta?.certSlug) return undefined;
+
+    const handlePopState = () => {
+      closingViaHistoryRef.current = true;
+      performClose();
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [image?.meta?.certSlug, performClose]);
+
+  const handleClose = useCallback(() => {
+    if (
+      !image?.meta?.certSlug &&
+      window.history.state?.fullpageImageViewer &&
+      !closingViaHistoryRef.current
+    ) {
+      closingViaHistoryRef.current = true;
+      window.history.back();
+      return;
+    }
+    performClose();
+  }, [image?.meta?.certSlug, performClose]);
 
   const dismissMobileHint = useCallback(() => {
     if (hintTimerRef.current) {
@@ -113,9 +152,10 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     animTimerRef.current = window.setTimeout(() => {
       setIsAnimating(false);
       animTimerRef.current = null;
-    }, 240);
+    }, 180);
   }, []);
 
+  // Allow free panning anywhere in viewport while keeping at least 64px of image reachable
   const clampPan = useCallback((nextPan, targetZoom) => {
     if (targetZoom <= 1.02) return { x: 0, y: 0 };
     const container = containerRef.current;
@@ -127,8 +167,8 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     const baseW = img.offsetWidth || img.clientWidth || cw;
     const baseH = img.offsetHeight || img.clientHeight || ch;
 
-    const maxX = Math.max(0, (baseW * targetZoom - cw) / 2);
-    const maxY = Math.max(0, (baseH * targetZoom - ch) / 2);
+    const maxX = Math.max(0, (cw + baseW * targetZoom) / 2 - 64);
+    const maxY = Math.max(0, (ch + baseH * targetZoom) / 2 - 64);
 
     return {
       x: Math.max(-maxX, Math.min(maxX, nextPan.x)),
@@ -136,31 +176,31 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     };
   }, []);
 
-  const resetZoomCentered = useCallback(
-    (animate = true) => {
-      if (animate) triggerZoomAnimation();
-      setZoomSync(1);
-      setPanSync({ x: 0, y: 0 });
-    },
-    [setPanSync, setZoomSync, triggerZoomAnimation],
-  );
+  const resetZoomCentered = useCallback(() => {
+    if (animTimerRef.current) {
+      window.clearTimeout(animTimerRef.current);
+      animTimerRef.current = null;
+    }
+    setIsGesturing(false);
+    setIsAnimating(false);
+    setTransformSync(1, { x: 0, y: 0 });
+  }, [setTransformSync]);
 
   const applyZoomAtPoint = useCallback(
     (targetZoom, clientX, clientY, animate = false) => {
       const clampedZoom = Math.max(1, Math.min(targetZoom, MAX_ZOOM));
-      if (animate) triggerZoomAnimation();
 
       if (clampedZoom <= 1.02) {
-        setZoomSync(1);
-        setPanSync({ x: 0, y: 0 });
+        resetZoomCentered();
         return;
       }
 
+      if (animate) triggerZoomAnimation();
       dismissMobileHint();
 
       const container = containerRef.current;
       if (!container) {
-        setZoomSync(clampedZoom);
+        setTransformSync(clampedZoom, transformRef.current.pan);
         return;
       }
 
@@ -169,25 +209,25 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       const cy = rect.top + rect.height / 2;
       const dx = clientX - cx;
       const dy = clientY - cy;
-      const prevZoom = Math.max(1, zoomRef.current);
+      const prevZoom = Math.max(1, transformRef.current.zoom);
+      const prevPan = transformRef.current.pan;
       const scaleRatio = clampedZoom / prevZoom;
 
       const nextPan = clampPan(
         {
-          x: dx - (dx - panRef.current.x) * scaleRatio,
-          y: dy - (dy - panRef.current.y) * scaleRatio,
+          x: dx - (dx - prevPan.x) * scaleRatio,
+          y: dy - (dy - prevPan.y) * scaleRatio,
         },
         clampedZoom,
       );
 
-      setZoomSync(clampedZoom);
-      setPanSync(nextPan);
+      setTransformSync(clampedZoom, nextPan);
     },
     [
       clampPan,
       dismissMobileHint,
-      setPanSync,
-      setZoomSync,
+      resetZoomCentered,
+      setTransformSync,
       triggerZoomAnimation,
     ],
   );
@@ -198,12 +238,13 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       const wrapped = (nextIdx + gallery.length) % gallery.length;
       dismissMobileHint();
       setSwipeOffsetX(0);
-      setZoomSync(1);
-      setPanSync({ x: 0, y: 0 });
+      setIsGesturing(false);
+      setIsAnimating(false);
+      setTransformSync(1, { x: 0, y: 0 });
       setGalleryIndex(wrapped);
       image?.meta?.onIndexChange?.(wrapped);
     },
-    [dismissMobileHint, gallery, image?.meta, setPanSync, setZoomSync],
+    [dismissMobileHint, gallery, image?.meta, setTransformSync],
   );
 
   // Desktop mouse wheel zoom in/out
@@ -214,7 +255,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     const handleWheel = (e) => {
       e.preventDefault();
       const factor = e.deltaY > 0 ? 0.85 : 1.18;
-      const nextZoom = zoomRef.current * factor;
+      const nextZoom = transformRef.current.zoom * factor;
       applyZoomAtPoint(nextZoom, e.clientX, e.clientY, false);
     };
 
@@ -225,15 +266,16 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
   // Keep pan centered/clamped on window resize
   useEffect(() => {
     const handleResize = () => {
-      if (zoomRef.current <= 1.02) {
-        setPanSync({ x: 0, y: 0 });
+      const current = transformRef.current;
+      if (current.zoom <= 1.02) {
+        setTransformSync(1, { x: 0, y: 0 });
       } else {
-        setPanSync(clampPan(panRef.current, zoomRef.current));
+        setTransformSync(current.zoom, clampPan(current.pan, current.zoom));
       }
     };
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [clampPan, setPanSync]);
+  }, [clampPan, setTransformSync]);
 
   // Keyboard navigation & background scroll lock
   useEffect(() => {
@@ -277,10 +319,10 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
     };
   }, [goToGalleryIndex, handleClose, hasProjectGallery]);
 
-  // Desktop left-button drag ONLY moves image when zoomed (> 1x), staying put on release
+  // Desktop left-button drag ONLY moves image when zoomed (> 1x), staying exactly where released
   const handleMouseDown = (e) => {
     if (e.button !== 0) return;
-    if (zoomRef.current <= 1.02) return;
+    if (transformRef.current.zoom <= 1.02) return;
     if (e.target !== imgRef.current) return;
 
     e.preventDefault();
@@ -289,10 +331,8 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       type: "mouse-pan",
       startX: e.clientX,
       startY: e.clientY,
-      startPanX: panRef.current.x,
-      startPanY: panRef.current.y,
-      moved: false,
-      startedOnImage: true,
+      startPanX: transformRef.current.pan.x,
+      startPanY: transformRef.current.pan.y,
     };
   };
 
@@ -302,24 +342,15 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       if (!g || g.type !== "mouse-pan") return;
       const dx = e.clientX - g.startX;
       const dy = e.clientY - g.startY;
-      if (Math.hypot(dx, dy) > 3) g.moved = true;
-      setPanSync(
-        clampPan(
-          { x: g.startPanX + dx, y: g.startPanY + dy },
-          zoomRef.current,
-        ),
+      const currentZoom = transformRef.current.zoom;
+      setTransformSync(
+        currentZoom,
+        clampPan({ x: g.startPanX + dx, y: g.startPanY + dy }, currentZoom),
       );
     };
 
     const onMouseUp = () => {
-      const g = gestureRef.current;
-      if (g?.type !== "mouse-pan") return;
-      if (g.moved || g.startedOnImage) {
-        suppressNextBackdropClickRef.current = true;
-        window.setTimeout(() => {
-          suppressNextBackdropClickRef.current = false;
-        }, 0);
-      }
+      if (gestureRef.current?.type !== "mouse-pan") return;
       gestureRef.current = null;
       setIsGesturing(false);
     };
@@ -332,263 +363,278 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("blur", onMouseUp);
     };
-  }, [clampPan, setPanSync]);
+  }, [clampPan, setTransformSync]);
 
-  // Desktop double-click recycle: zoom in slightly (2x) <-> zoom out centered (1x)
+  // Desktop double-click recycle: zoom in slightly (2x) <-> zoom out cleanly centered (1x)
   const handleImageDoubleClick = (e) => {
     e.stopPropagation();
-    // Ignore synthetic dblclick fired by mobile browsers right after touch
     if (Date.now() - lastTouchEndTimeRef.current < 650) return;
 
-    if (zoomRef.current > 1.02) {
-      resetZoomCentered(true);
+    if (transformRef.current.zoom > 1.02) {
+      resetZoomCentered();
     } else {
       applyZoomAtPoint(DOUBLE_TAP_ZOOM, e.clientX, e.clientY, true);
     }
   };
 
-  // Mobile Touch Gestures: Pinch Zoom, Double-Tap Zoom, 1-Finger Pan when zoomed, Swipe when unzoomed
-  const handleTouchStart = (e) => {
-    if (e.touches.length === 2) {
-      e.preventDefault();
-      dismissMobileHint();
-      setIsGesturing(true);
-      setSwipeOffsetX(0);
+  // Native non-passive Mobile Touch Gestures on containerRef so e.preventDefault() always works
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
 
-      const t0 = e.touches[0];
-      const t1 = e.touches[1];
-      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-      const midX = (t0.clientX + t1.clientX) / 2;
-      const midY = (t0.clientY + t1.clientY) / 2;
-
-      gestureRef.current = {
-        type: "pinch",
-        startDist: Math.max(1, dist),
-        startZoom: zoomRef.current,
-        prevMidX: midX,
-        prevMidY: midY,
-      };
-      return;
-    }
-
-    if (e.touches.length === 1) {
-      const t = e.touches[0];
-      const isOnImage = e.target === imgRef.current;
-      gestureRef.current = {
-        type: zoomRef.current > 1.02 ? "pan" : "single",
-        startX: t.clientX,
-        startY: t.clientY,
-        startPanX: panRef.current.x,
-        startPanY: panRef.current.y,
-        startTime: Date.now(),
-        moved: false,
-        isOnImage,
-      };
-    }
-  };
-
-  const handleTouchMove = (e) => {
-    const g = gestureRef.current;
-    if (!g) return;
-
-    if (e.touches.length === 2 && g.type === "pinch") {
-      e.preventDefault();
-      const t0 = e.touches[0];
-      const t1 = e.touches[1];
-      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-      const midX = (t0.clientX + t1.clientX) / 2;
-      const midY = (t0.clientY + t1.clientY) / 2;
-
-      const rawZoom = g.startZoom * (dist / g.startDist);
-      const nextZoom = Math.max(1, Math.min(rawZoom, MAX_ZOOM));
-
-      const container = containerRef.current;
-      if (container && nextZoom > 1.02) {
-        const rect = container.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = midX - cx;
-        const dy = midY - cy;
-        const prevZoom = Math.max(1, zoomRef.current);
-        const scaleRatio = nextZoom / prevZoom;
-
-        const panX =
-          dx - (dx - panRef.current.x) * scaleRatio + (midX - g.prevMidX);
-        const panY =
-          dy - (dy - panRef.current.y) * scaleRatio + (midY - g.prevMidY);
-
-        setPanSync(clampPan({ x: panX, y: panY }, nextZoom));
-      } else {
-        setPanSync({ x: 0, y: 0 });
-      }
-
-      setZoomSync(nextZoom);
-      g.prevMidX = midX;
-      g.prevMidY = midY;
-      return;
-    }
-
-    if (e.touches.length === 1) {
-      const t = e.touches[0];
-      const dx = t.clientX - g.startX;
-      const dy = t.clientY - g.startY;
-      if (Math.hypot(dx, dy) > 8) {
-        g.moved = true;
-      }
-
-      if (g.type === "pan" && zoomRef.current > 1.02) {
-        e.preventDefault();
-        setIsGesturing(true);
-        setPanSync(
-          clampPan(
-            { x: g.startPanX + dx, y: g.startPanY + dy },
-            zoomRef.current,
-          ),
-        );
+    const handleTouchStart = (e) => {
+      // Allow UI buttons (Close, toast dismiss, etc.) to receive native taps
+      if (
+        e.target instanceof Element &&
+        e.target.closest(
+          ".fullpage-viewer-close, .fullpage-viewer-nav, .fullpage-viewer-mobile-toast-stack",
+        )
+      ) {
         return;
       }
 
-      if (
-        g.type === "single" &&
-        zoomRef.current <= 1.02 &&
-        hasProjectGallery &&
-        Math.abs(dx) > 10 &&
-        Math.abs(dx) > Math.abs(dy) * 1.1
-      ) {
+      if (e.touches.length === 2) {
         e.preventDefault();
+        dismissMobileHint();
         setIsGesturing(true);
-        setSwipeOffsetX(dx * 0.45);
+        setSwipeOffsetX(0);
+
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(
+          t1.clientX - t0.clientX,
+          t1.clientY - t0.clientY,
+        );
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+
+        gestureRef.current = {
+          type: "pinch",
+          startDist: Math.max(1, dist),
+          startZoom: transformRef.current.zoom,
+          prevMidX: midX,
+          prevMidY: midY,
+        };
+        return;
       }
-    }
-  };
 
-  const handleTouchEnd = (e) => {
-    lastTouchEndTimeRef.current = Date.now();
-    const g = gestureRef.current;
-
-    // Transitioning from 2-finger pinch to 1 finger remaining
-    if (e.touches.length === 1 && g?.type === "pinch") {
-      const t = e.touches[0];
-      gestureRef.current = {
-        type: zoomRef.current > 1.02 ? "pan" : "single",
-        startX: t.clientX,
-        startY: t.clientY,
-        startPanX: panRef.current.x,
-        startPanY: panRef.current.y,
-        startTime: Date.now(),
-        moved: true,
-        isOnImage: true,
-      };
-      return;
-    }
-
-    if (e.touches.length > 0) return;
-
-    setIsGesturing(false);
-
-    if (!g) return;
-
-    if (g.type === "pinch") {
-      suppressNextBackdropClickRef.current = true;
-      window.setTimeout(() => {
-        suppressNextBackdropClickRef.current = false;
-      }, 0);
-      if (zoomRef.current <= 1.06) {
-        resetZoomCentered(true);
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const isOnImage = e.target === imgRef.current;
+        gestureRef.current = {
+          type: transformRef.current.zoom > 1.02 ? "pan" : "single",
+          startX: t.clientX,
+          startY: t.clientY,
+          startPanX: transformRef.current.pan.x,
+          startPanY: transformRef.current.pan.y,
+          startTime: Date.now(),
+          moved: false,
+          isOnImage,
+        };
       }
-      gestureRef.current = null;
-      return;
-    }
+    };
 
-    const changed = e.changedTouches[0];
-    const endX = changed ? changed.clientX : g.startX;
-    const endY = changed ? changed.clientY : g.startY;
-    const dx = endX - g.startX;
-    const dy = endY - g.startY;
+    const handleTouchMove = (e) => {
+      const g = gestureRef.current;
+      if (!g) return;
 
-    if (g.moved || g.isOnImage) {
-      suppressNextBackdropClickRef.current = true;
-      window.setTimeout(() => {
-        suppressNextBackdropClickRef.current = false;
-      }, 0);
-    }
-
-    // Horizontal swipe between project card images when unzoomed
-    if (
-      g.type === "single" &&
-      zoomRef.current <= 1.02 &&
-      hasProjectGallery &&
-      Math.abs(dx) > 48 &&
-      Math.abs(dx) > Math.abs(dy) * 1.15
-    ) {
-      if (dx < 0) {
-        goToGalleryIndex(galleryIndexRef.current + 1);
-      } else {
-        goToGalleryIndex(galleryIndexRef.current - 1);
-      }
-      gestureRef.current = null;
-      return;
-    }
-
-    setSwipeOffsetX(0);
-
-    // Double-tap recycle on image: zoom in slightly (2x) <-> zoom out centered (1x)
-    if (!g.moved && g.isOnImage && Date.now() - g.startTime < 280) {
-      const now = Date.now();
-      const prev = lastTapRef.current;
-      if (
-        now - prev.time < 320 &&
-        Math.hypot(endX - prev.x, endY - prev.y) < 38
-      ) {
+      if (e.touches.length === 2 && g.type === "pinch") {
         e.preventDefault();
-        lastTapRef.current = { time: 0, x: 0, y: 0 };
-        if (zoomRef.current > 1.02) {
-          resetZoomCentered(true);
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(
+          t1.clientX - t0.clientX,
+          t1.clientY - t0.clientY,
+        );
+        const midX = (t0.clientX + t1.clientX) / 2;
+        const midY = (t0.clientY + t1.clientY) / 2;
+
+        const rawZoom = g.startZoom * (dist / g.startDist);
+        const nextZoom = Math.max(1, Math.min(rawZoom, MAX_ZOOM));
+
+        if (nextZoom > 1.02) {
+          const rect = container.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = midX - cx;
+          const dy = midY - cy;
+          const prevZoom = Math.max(1, transformRef.current.zoom);
+          const prevPan = transformRef.current.pan;
+          const scaleRatio = nextZoom / prevZoom;
+
+          const panX =
+            dx - (dx - prevPan.x) * scaleRatio + (midX - g.prevMidX);
+          const panY =
+            dy - (dy - prevPan.y) * scaleRatio + (midY - g.prevMidY);
+
+          setTransformSync(nextZoom, clampPan({ x: panX, y: panY }, nextZoom));
         } else {
-          applyZoomAtPoint(DOUBLE_TAP_ZOOM, endX, endY, true);
+          setTransformSync(1, { x: 0, y: 0 });
+        }
+
+        g.prevMidX = midX;
+        g.prevMidY = midY;
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        const dx = t.clientX - g.startX;
+        const dy = t.clientY - g.startY;
+        if (Math.hypot(dx, dy) > 8) {
+          g.moved = true;
+        }
+
+        if (g.type === "pan" && transformRef.current.zoom > 1.02) {
+          e.preventDefault();
+          setIsGesturing(true);
+          const currentZoom = transformRef.current.zoom;
+          setTransformSync(
+            currentZoom,
+            clampPan({ x: g.startPanX + dx, y: g.startPanY + dy }, currentZoom),
+          );
+          return;
+        }
+
+        if (
+          g.type === "single" &&
+          transformRef.current.zoom <= 1.02 &&
+          hasProjectGallery &&
+          Math.abs(dx) > 10 &&
+          Math.abs(dx) > Math.abs(dy) * 0.9
+        ) {
+          e.preventDefault();
+          setIsGesturing(true);
+          setSwipeOffsetX(dx * 0.48);
+        }
+      }
+    };
+
+    const handleTouchEnd = (e) => {
+      lastTouchEndTimeRef.current = Date.now();
+      const g = gestureRef.current;
+
+      // Transitioning from 2-finger pinch to 1 finger remaining
+      if (e.touches.length === 1 && g?.type === "pinch") {
+        const t = e.touches[0];
+        gestureRef.current = {
+          type: transformRef.current.zoom > 1.02 ? "pan" : "single",
+          startX: t.clientX,
+          startY: t.clientY,
+          startPanX: transformRef.current.pan.x,
+          startPanY: transformRef.current.pan.y,
+          startTime: Date.now(),
+          moved: true,
+          isOnImage: true,
+        };
+        return;
+      }
+
+      if (e.touches.length > 0) return;
+
+      setIsGesturing(false);
+
+      if (!g) return;
+
+      if (g.type === "pinch") {
+        if (transformRef.current.zoom <= 1.06) {
+          resetZoomCentered();
         }
         gestureRef.current = null;
         return;
       }
-      lastTapRef.current = { time: now, x: endX, y: endY };
-    }
 
-    gestureRef.current = null;
-  };
+      const changed = e.changedTouches[0];
+      const endX = changed ? changed.clientX : g.startX;
+      const endY = changed ? changed.clientY : g.startY;
+      const dx = endX - g.startX;
+      const dy = endY - g.startY;
 
-  const handleBackdropClick = (e) => {
-    if (suppressNextBackdropClickRef.current) {
-      suppressNextBackdropClickRef.current = false;
-      return;
-    }
-    if (gestureRef.current?.moved) return;
-    if (
-      e.target === e.currentTarget ||
-      e.target.classList.contains("fullpage-viewer-container")
-    ) {
-      handleClose();
-    }
-  };
+      // Horizontal swipe between project card images when unzoomed
+      if (
+        g.type === "single" &&
+        transformRef.current.zoom <= 1.02 &&
+        hasProjectGallery &&
+        Math.abs(dx) > 34 &&
+        Math.abs(dx) > Math.abs(dy) * 0.9
+      ) {
+        e.preventDefault();
+        if (dx < 0) {
+          goToGalleryIndex(galleryIndexRef.current + 1);
+        } else {
+          goToGalleryIndex(galleryIndexRef.current - 1);
+        }
+        gestureRef.current = null;
+        return;
+      }
+
+      setSwipeOffsetX(0);
+
+      // Double-tap recycle on image: zoom in slightly (2x) <-> zoom out centered (1x)
+      if (!g.moved && g.isOnImage && Date.now() - g.startTime < 280) {
+        const now = Date.now();
+        const prev = lastTapRef.current;
+        if (
+          now - prev.time < 320 &&
+          Math.hypot(endX - prev.x, endY - prev.y) < 38
+        ) {
+          e.preventDefault();
+          lastTapRef.current = { time: 0, x: 0, y: 0 };
+          if (transformRef.current.zoom > 1.02) {
+            resetZoomCentered();
+          } else {
+            applyZoomAtPoint(DOUBLE_TAP_ZOOM, endX, endY, true);
+          }
+          gestureRef.current = null;
+          return;
+        }
+        lastTapRef.current = { time: now, x: endX, y: endY };
+      }
+
+      gestureRef.current = null;
+    };
+
+    container.addEventListener("touchstart", handleTouchStart, {
+      passive: false,
+    });
+    container.addEventListener("touchmove", handleTouchMove, {
+      passive: false,
+    });
+    container.addEventListener("touchend", handleTouchEnd, { passive: false });
+    container.addEventListener("touchcancel", handleTouchEnd, {
+      passive: false,
+    });
+
+    return () => {
+      container.removeEventListener("touchstart", handleTouchStart);
+      container.removeEventListener("touchmove", handleTouchMove);
+      container.removeEventListener("touchend", handleTouchEnd);
+      container.removeEventListener("touchcancel", handleTouchEnd);
+    };
+  }, [
+    applyZoomAtPoint,
+    clampPan,
+    dismissMobileHint,
+    goToGalleryIndex,
+    hasProjectGallery,
+    resetZoomCentered,
+    setTransformSync,
+  ]);
 
   const imageStyle = {
-    transform: `translate3d(${pan.x + swipeOffsetX}px, ${pan.y}px, 0) scale(${zoom})`,
+    transform: `translate3d(${transform.pan.x + swipeOffsetX}px, ${transform.pan.y}px, 0) scale(${transform.zoom})`,
     transformOrigin: "center center",
     transition: isGesturing
       ? "none"
       : isAnimating
-        ? "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)"
-        : "transform 0.12s ease-out",
+        ? "transform 0.18s ease-out"
+        : "none",
   };
 
   return createPortal(
     <div
       className="fullpage-viewer-backdrop"
       ref={containerRef}
-      onClick={handleBackdropClick}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
       role="dialog"
       aria-label="Full page image viewer"
     >
@@ -600,7 +646,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
           ref={imgRef}
           src={activeItem.src}
           alt={activeItem.alt}
-          className={`fullpage-viewer-image${zoom > 1.02 ? " is-zoomed" : ""}`}
+          className={`fullpage-viewer-image${transform.zoom > 1.02 ? " is-zoomed" : ""}`}
           style={imageStyle}
           onDoubleClick={handleImageDoubleClick}
           draggable={false}
@@ -655,7 +701,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
         ✕
       </button>
 
-      {showMobileHint && zoom <= 1.02 && (
+      {showMobileHint && transform.zoom <= 1.02 && (
         <div
           className="fullpage-viewer-mobile-toast-stack"
           onClick={(e) => {
@@ -694,9 +740,9 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
         </div>
       )}
 
-      {!showMobileHint && zoom > 1.02 && (
+      {!showMobileHint && transform.zoom > 1.02 && (
         <div className="fullpage-viewer-hint">
-          {Math.round(zoom * 100)}% · Drag to move · Double-click or double-tap to reset
+          {Math.round(transform.zoom * 100)}% · Drag to move · Double-click or double-tap to reset
         </div>
       )}
     </div>,
@@ -705,20 +751,7 @@ function ViewerContent({ image, zoom, updateZoom, handleClose }) {
 }
 
 function ImageFullpageViewer() {
-  const { image, closeImage, zoom, updateZoom } = useImageViewer();
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const handleClose = useCallback(() => {
-    closeImage();
-    const resolved = resolveRouteTarget(location.pathname, location.hash);
-    if (resolved.modalCert) {
-      const basePath = location.pathname.startsWith("/achievements")
-        ? "/achievements"
-        : "/qualifications";
-      navigate(basePath, { replace: true, state: { skipScroll: true } });
-    }
-  }, [closeImage, location.hash, location.pathname, navigate]);
+  const { image, closeImage, updateZoom } = useImageViewer();
 
   if (!image) return null;
 
@@ -728,9 +761,8 @@ function ImageFullpageViewer() {
     <ViewerContent
       key={viewerKey}
       image={image}
-      zoom={zoom}
       updateZoom={updateZoom}
-      handleClose={handleClose}
+      closeImage={closeImage}
     />
   );
 }
