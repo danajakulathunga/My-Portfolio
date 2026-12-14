@@ -16,6 +16,9 @@ function FlowBackground() {
     let width = window.innerWidth;
     let height = window.innerHeight;
     let isLight = document.documentElement.dataset.theme === "light";
+    let isChristmasActive =
+      document.documentElement.dataset.christmas === "active";
+    let christmasDim = isChristmasActive ? 1 : 0;
     let animationId = null;
 
     const lines = [
@@ -132,12 +135,24 @@ function FlowBackground() {
     const draw = (time) => {
       ctx.clearRect(0, 0, width, height);
 
+      const targetDim = isChristmasActive ? 1 : 0;
+      if (reduceMotion) {
+        christmasDim = targetDim;
+      } else {
+        christmasDim += (targetDim - christmasDim) * 0.08;
+        if (Math.abs(targetDim - christmasDim) < 0.002) {
+          christmasDim = targetDim;
+        }
+      }
+      const circularShapeOpacityScale = 1 - 0.9 * christmasDim;
+
       // 1. Slow-drifting ambient theme glows (pre-rendered offscreen sprites)
       const orb1X = width * (0.76 + Math.sin(time * 0.00018) * 0.08);
       const orb1Y = height * (0.26 + Math.cos(time * 0.00015) * 0.08);
       const orb2X = width * (0.22 + Math.cos(time * 0.00016) * 0.09);
       const orb2Y = height * (0.74 + Math.sin(time * 0.00014) * 0.08);
 
+      ctx.globalAlpha = circularShapeOpacityScale;
       ctx.drawImage(
         orb1Canvas,
         orb1X - orbRadius,
@@ -153,6 +168,7 @@ function FlowBackground() {
         orb2R * 2,
         orb2R * 2,
       );
+      ctx.globalAlpha = 1;
 
       // 2. Calm silk wave lines in Orange -> Gold -> Royal Blue
       const segments = 18;
@@ -202,9 +218,10 @@ function FlowBackground() {
         const px = p.x * width;
         const py = p.y * height;
         const glowRadius = p.r * 4.4;
-        const coreAlpha = isLight
-          ? Math.min(0.75, p.alpha * 1.48)
-          : Math.min(0.72, p.alpha * 1.35);
+        const coreAlpha =
+          (isLight
+            ? Math.min(0.75, p.alpha * 1.48)
+            : Math.min(0.72, p.alpha * 1.35)) * circularShapeOpacityScale;
 
         ctx.globalAlpha = coreAlpha;
         ctx.drawImage(
@@ -225,13 +242,18 @@ function FlowBackground() {
     };
 
     const observer = new MutationObserver(() => {
-      isLight = document.documentElement.dataset.theme === "light";
-      rebuildCaches();
+      const nextIsLight = document.documentElement.dataset.theme === "light";
+      isChristmasActive =
+        document.documentElement.dataset.christmas === "active";
+      if (nextIsLight !== isLight) {
+        isLight = nextIsLight;
+        rebuildCaches();
+      }
       if (reduceMotion) draw(0);
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["data-theme", "data-christmas"],
     });
 
     const handleVisibilityChange = () => {

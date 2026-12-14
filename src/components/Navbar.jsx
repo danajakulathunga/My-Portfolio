@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import PropTypes from "prop-types";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { triggerSectionAnimation } from "../utils/animationUtils";
@@ -8,7 +9,11 @@ import {
   scrollToTarget,
 } from "../utils/routeUtils";
 
-function Navbar() {
+function Navbar({
+  christmasEnabled = true,
+  onToggleChristmas,
+  showChristmasToggle = true,
+}) {
   const { toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -131,6 +136,54 @@ function Navbar() {
         </ul>
 
         <div className="navbar-actions-section">
+          {showChristmasToggle && typeof onToggleChristmas === "function" && (
+            <button
+              type="button"
+              className={`christmas-toggle ${
+                christmasEnabled ? "is-enabled" : "is-disabled"
+              }`}
+              onClick={onToggleChristmas}
+              aria-pressed={christmasEnabled}
+              aria-label={
+                christmasEnabled
+                  ? "Disable Christmas snow and Santa animation"
+                  : "Enable Christmas snow and Santa animation"
+              }
+              title={
+                christmasEnabled
+                  ? "Christmas mode: On (click to disable)"
+                  : "Christmas mode: Off (click to enable)"
+              }
+            >
+              <span className="christmas-toggle-icon-wrap" aria-hidden="true">
+                <svg
+                  className="christmas-toggle-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="12" y1="2" x2="12" y2="22" />
+                  <line x1="3.34" y1="7" x2="20.66" y2="17" />
+                  <line x1="20.66" y1="7" x2="3.34" y2="17" />
+                  <polyline points="9.5 4.5 12 7 14.5 4.5" />
+                  <polyline points="9.5 19.5 12 17 14.5 19.5" />
+                  <polyline points="4.3 10.4 7.7 9.5 6.8 6.1" />
+                  <polyline points="17.2 17.9 16.3 14.5 19.7 13.6" />
+                  <polyline points="19.7 10.4 16.3 9.5 17.2 6.1" />
+                  <polyline points="6.8 17.9 7.7 14.5 4.3 13.6" />
+                </svg>
+                {!christmasEnabled && (
+                  <span className="christmas-toggle-slash" />
+                )}
+              </span>
+              <span className="christmas-toggle-label">Festive</span>
+              <span className="christmas-toggle-dot" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             role="switch"
@@ -192,5 +245,11 @@ function Navbar() {
     </header>
   );
 }
+
+Navbar.propTypes = {
+  christmasEnabled: PropTypes.bool,
+  onToggleChristmas: PropTypes.func,
+  showChristmasToggle: PropTypes.bool,
+};
 
 export default Navbar;

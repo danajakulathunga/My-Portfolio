@@ -30,6 +30,7 @@ import ScrollToTop from "./components/ScrollToTop.jsx";
 import CustomCursor from "./components/CustomCursor.jsx";
 import CustomScrollbar from "./components/CustomScrollbar.jsx";
 import FlowBackground from "./components/FlowBackground.jsx";
+import ChristmasOverlay from "./components/ChristmasOverlay.jsx";
 import Home from "./sections/Home.jsx";
 import About from "./sections/About.jsx";
 import Projects from "./sections/Projects.jsx";
@@ -174,6 +175,19 @@ function AppContent() {
       !resolveRouteTarget(window.location.pathname, window.location.hash)
         .isDeepLink,
   );
+  const [christmasEnabled, setChristmasEnabled] = useState(true);
+  const isChristmasActive = !showIntro && christmasEnabled;
+
+  useEffect(() => {
+    if (isChristmasActive) {
+      document.documentElement.setAttribute("data-christmas", "active");
+    } else {
+      document.documentElement.removeAttribute("data-christmas");
+    }
+    return () => {
+      document.documentElement.removeAttribute("data-christmas");
+    };
+  }, [isChristmasActive]);
 
   useEffect(() => {
     const unregisterImageResilience = registerResilientImageHandling();
@@ -214,10 +228,15 @@ function AppContent() {
       <RouteSyncController />
       <div className="app" onClick={makeImageClickable}>
         {showIntro && <LandingIntro onComplete={() => setShowIntro(false)} />}
+        {!showIntro && <ChristmasOverlay enabled={christmasEnabled} />}
         <FlowBackground />
         <CustomCursor />
         <CustomScrollbar />
-        <Navbar />
+        <Navbar
+          christmasEnabled={christmasEnabled}
+          onToggleChristmas={() => setChristmasEnabled((prev) => !prev)}
+          showChristmasToggle={!showIntro}
+        />
         <main>
           {mainSections}
           <Suspense fallback={null}>
