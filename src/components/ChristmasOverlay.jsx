@@ -879,7 +879,7 @@ function ChristmasOverlay({ enabled = true }) {
       return false;
     };
 
-    const isPointOnSleigh = (clientX, clientY) => {
+    const isPointOnSleigh = (clientX, clientY, isTouch = false) => {
       if (!sleigh.active || reduceMotion) return false;
       const scale = sleigh.scale || 1;
       let dx = clientX - sleigh.x;
@@ -891,13 +891,35 @@ function ChristmasOverlay({ enabled = true }) {
       const sinT = Math.sin(-sleigh.tilt);
       const rx = (dx * cosT - dy * sinT) / scale;
       const ry = (dx * sinT + dy * cosT) / scale;
-      return rx >= -150 && rx <= 156 && ry >= -54 && ry <= 34;
+      const pad = isTouch ? 18 : 0;
+      return (
+        rx >= -150 - pad &&
+        rx <= 156 + pad &&
+        ry >= -54 - pad &&
+        ry <= 34 + pad
+      );
+    };
+
+    const handleTouchStart = (e) => {
+      const touch = e.touches?.[0];
+      if (!touch) return;
+      if (hasBlockingOverlayOrUi(e.target)) return;
+      if (isPointOnSleigh(touch.clientX, touch.clientY, true) && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      if (drag.active && e.cancelable) {
+        e.preventDefault();
+      }
     };
 
     const handlePointerDown = (e) => {
+      const isTouch = e.pointerType === "touch";
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (hasBlockingOverlayOrUi(e.target)) return;
-      if (!isPointOnSleigh(e.clientX, e.clientY)) return;
+      if (!isPointOnSleigh(e.clientX, e.clientY, isTouch)) return;
 
       e.preventDefault();
       drag.active = true;
@@ -979,7 +1001,14 @@ function ChristmasOverlay({ enabled = true }) {
       pointer.lastTime = now;
     };
 
-    const finishDrag = () => {
+    const finishDrag = (e) => {
+      if (e?.pointerType === "touch") {
+        pointer.active = false;
+        pointer.vx = 0;
+        pointer.vy = 0;
+        pointer.speed = 0;
+        sleigh.hovered = false;
+      }
       if (!drag.active) return;
       const wasDragged = drag.moved;
       drag.active = false;
@@ -1315,6 +1344,14 @@ function ChristmasOverlay({ enabled = true }) {
 
     resize();
     window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("touchstart", handleTouchStart, {
+      passive: false,
+      capture: true,
+    });
+    window.addEventListener("touchmove", handleTouchMove, {
+      passive: false,
+      capture: true,
+    });
     window.addEventListener("pointerdown", handlePointerDown, true);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", finishDrag, true);
@@ -1332,6 +1369,12 @@ function ChristmasOverlay({ enabled = true }) {
       if (animationId) cancelAnimationFrame(animationId);
       document.documentElement.removeAttribute("data-santa-dragging");
       window.removeEventListener("resize", resize);
+      window.removeEventListener("touchstart", handleTouchStart, {
+        capture: true,
+      });
+      window.removeEventListener("touchmove", handleTouchMove, {
+        capture: true,
+      });
       window.removeEventListener("pointerdown", handlePointerDown, true);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", finishDrag, true);
