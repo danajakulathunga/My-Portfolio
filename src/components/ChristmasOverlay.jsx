@@ -29,7 +29,7 @@ const GIFT_PALETTES = [
 ];
 
 const FLIGHT_PATTERNS = [
-  { dir: 1, startY: 0.16, endY: 0.24, arcAmp: 28, waves: 1.5 },
+  { dir: 1, startY: 0.12, endY: 0.28, arcAmp: 26, waves: 1.5 },
   { dir: -1, startY: 0.28, endY: 0.16, arcAmp: -32, waves: 1.25 },
   { dir: 1, startY: 0.44, endY: 0.19, arcAmp: 26, waves: 1.45 },
   { dir: -1, startY: 0.17, endY: 0.45, arcAmp: 30, waves: 1.6 },
@@ -627,12 +627,17 @@ function ChristmasOverlay({ enabled = true }) {
       buildCrystalSprite(crystalSprite, isLight);
     };
 
-    const createFlake = (randomY = true) => {
+    const createFlake = (initialStagger = true) => {
       const roll = Math.random();
       const layer = roll < 0.52 ? 0 : roll < 0.86 ? 1 : 2;
+      const staggerSpan = reduceMotion
+        ? 90
+        : Math.min(Math.max(height * 0.78, 320), 620);
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -20 - Math.random() * 40,
+        y: initialStagger
+          ? -12 - Math.pow(Math.random(), 1.25) * staggerSpan
+          : -18 - Math.random() * 44,
         layer,
         size:
           layer === 0
@@ -696,7 +701,7 @@ function ChristmasOverlay({ enabled = true }) {
     let patternIdx = 0;
     const sleigh = {
       active: false,
-      cooldown: 0.55,
+      cooldown: 0.85,
       progress: 0,
       duration: 9.5,
       pattern: FLIGHT_PATTERNS[0],
@@ -914,8 +919,14 @@ function ChristmasOverlay({ enabled = true }) {
 
       if (drag.active && sleigh.active) {
         const distFromStart = Math.hypot(nx - drag.startX, ny - drag.startY);
-        if (distFromStart > 5) {
-          drag.moved = true;
+        if (distFromStart > 3) {
+          if (!drag.moved) {
+            drag.moved = true;
+            document.documentElement.setAttribute(
+              "data-santa-dragging",
+              "true",
+            );
+          }
         }
 
         const dragDx = nx - drag.lastX;
@@ -972,6 +983,7 @@ function ChristmasOverlay({ enabled = true }) {
       if (!drag.active) return;
       const wasDragged = drag.moved;
       drag.active = false;
+      document.documentElement.removeAttribute("data-santa-dragging");
 
       if (!wasDragged) {
         triggerSantaSingleClick();
@@ -1106,9 +1118,8 @@ function ChristmasOverlay({ enabled = true }) {
           f.vx * dt;
         f.rot += (f.rotSpeed * motionScale + f.rotBoost) * dt;
 
-        if (f.y < -45) {
-          f.y = -45;
-          f.vy = Math.max(0, f.vy);
+        if (f.y < -60 && f.vy < 0) {
+          f.vy = 0;
         }
         if (f.y > height + 24) {
           f.y = -20;
@@ -1319,6 +1330,7 @@ function ChristmasOverlay({ enabled = true }) {
 
     return () => {
       if (animationId) cancelAnimationFrame(animationId);
+      document.documentElement.removeAttribute("data-santa-dragging");
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointerdown", handlePointerDown, true);
       window.removeEventListener("pointermove", handlePointerMove);

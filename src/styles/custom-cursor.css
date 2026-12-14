@@ -137,6 +137,13 @@
       drop-shadow(0 3px 6px rgba(15, 23, 42, 0.32))
       drop-shadow(0 0 6px rgba(234, 88, 12, 0.3));
   }
+
+  /* Reduce pointer opacity to 10% while dragging Santa's Sleigh */
+  :root[data-santa-dragging="true"] .custom-sword-cursor,
+  :root[data-santa-dragging="true"] .custom-cursor-glow,
+  :root[data-santa-dragging="true"] .custom-sword-air-canvas {
+    opacity: 0.1 !important;
+  }
 }
 
 @media (hover: none) or (pointer: coarse) {
