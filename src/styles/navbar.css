@@ -198,12 +198,205 @@
   opacity: 1;
 }
 
-/* Right Actions: Theme Toggle & Mobile Hamburger */
+/* Right Actions: Festive Toggle, Theme Toggle & Mobile Hamburger */
 .navbar-actions-section {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
+}
+
+@keyframes festiveSnowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.christmas-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.78rem 0 0.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 18, 36, 0.84);
+  color: #f8fafc;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 2px 5px rgba(2, 6, 23, 0.52),
+    0 8px 20px rgba(2, 6, 23, 0.34);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    transform 0.2s ease,
+    border-color 0.25s ease,
+    background 0.28s ease,
+    box-shadow 0.25s ease,
+    color 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.christmas-toggle.is-enabled {
+  border-color: rgba(249, 115, 22, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 20px rgba(2, 6, 23, 0.4),
+    0 0 14px rgba(249, 115, 22, 0.16);
+}
+
+.christmas-toggle.is-disabled {
+  color: #94a3b8;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.christmas-toggle:hover {
+  transform: translateY(-1px);
+  border-color: rgba(249, 115, 22, 0.56);
+  box-shadow:
+    inset 0 2px 5px rgba(2, 6, 23, 0.5),
+    0 10px 24px rgba(249, 115, 22, 0.2),
+    0 4px 14px rgba(37, 99, 235, 0.18);
+}
+
+.christmas-toggle:active {
+  transform: scale(0.96);
+}
+
+.christmas-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:root[data-theme="light"] .christmas-toggle {
+  background: rgba(241, 245, 249, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow:
+    inset 0 1px 4px rgba(15, 23, 42, 0.08),
+    0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .christmas-toggle.is-enabled {
+  border-color: rgba(234, 88, 12, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 6px 18px rgba(234, 88, 12, 0.14),
+    0 4px 12px rgba(29, 78, 216, 0.1);
+}
+
+:root[data-theme="light"] .christmas-toggle.is-disabled {
+  color: #64748b;
+  border-color: rgba(15, 23, 42, 0.11);
+}
+
+:root[data-theme="light"] .christmas-toggle:hover {
+  border-color: rgba(234, 88, 12, 0.52);
+  box-shadow:
+    inset 0 1px 4px rgba(15, 23, 42, 0.08),
+    0 8px 18px rgba(234, 88, 12, 0.16),
+    0 4px 12px rgba(37, 99, 235, 0.14);
+}
+
+.christmas-toggle-icon-wrap {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background 0.28s ease,
+    box-shadow 0.28s ease,
+    color 0.25s ease;
+}
+
+.christmas-toggle.is-enabled .christmas-toggle-icon-wrap {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 46%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow:
+    0 4px 12px rgba(249, 115, 22, 0.36),
+    0 2px 8px rgba(37, 99, 235, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.34);
+}
+
+.christmas-toggle.is-disabled .christmas-toggle-icon-wrap {
+  background: rgba(148, 163, 184, 0.14);
+  color: #64748b;
+}
+
+:root[data-theme="light"] .christmas-toggle.is-disabled .christmas-toggle-icon-wrap {
+  background: rgba(15, 23, 42, 0.07);
+  color: #64748b;
+}
+
+.christmas-toggle-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.christmas-toggle.is-enabled .christmas-toggle-icon {
+  animation: festiveSnowSpin 14s linear infinite;
+}
+
+.christmas-toggle-slash {
+  position: absolute;
+  width: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  transform: rotate(-45deg);
+  box-shadow: 0 0 0 1.5px rgba(11, 18, 36, 0.72);
+}
+
+:root[data-theme="light"] .christmas-toggle-slash {
+  box-shadow: 0 0 0 1.5px rgba(241, 245, 249, 0.9);
+}
+
+.christmas-toggle-label {
+  line-height: 1;
+  user-select: none;
+}
+
+.christmas-toggle-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.christmas-toggle.is-enabled .christmas-toggle-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+}
+
+.christmas-toggle.is-disabled .christmas-toggle-dot {
+  background: rgba(148, 163, 184, 0.45);
+  transform: scale(0.82);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-toggle.is-enabled .christmas-toggle-icon {
+    animation: none;
+  }
 }
 
 .theme-toggle {
@@ -397,6 +590,18 @@
   transform: translateY(-6px) rotate(-45deg);
 }
 
+@media (max-width: 1040px) {
+  .christmas-toggle {
+    width: 38px;
+    padding: 0;
+  }
+
+  .christmas-toggle-label,
+  .christmas-toggle-dot {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .navbar-links {
     gap: 1.1rem;
@@ -481,6 +686,22 @@
     border-radius: 50%;
   }
 
+  .christmas-toggle {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+
+  .christmas-toggle-icon-wrap {
+    width: 26px;
+    height: 26px;
+  }
+
+  .christmas-toggle-icon {
+    width: 14px;
+    height: 14px;
+  }
+
   .theme-toggle {
     width: 68px;
     height: 34px;
@@ -503,6 +724,25 @@
 }
 
 @media (max-width: 520px) {
+  .navbar-actions-section {
+    gap: 0.5rem;
+  }
+
+  .christmas-toggle {
+    width: 32px;
+    height: 32px;
+  }
+
+  .christmas-toggle-icon-wrap {
+    width: 24px;
+    height: 24px;
+  }
+
+  .christmas-toggle-icon {
+    width: 13px;
+    height: 13px;
+  }
+
   .theme-toggle {
     width: 62px;
     height: 32px;

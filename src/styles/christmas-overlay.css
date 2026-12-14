@@ -1,0 +1,181 @@
+/* ==========================================================================
+   Christmas Season Overlay — Snowfall, Interactive Santa Sleigh & Toast
+   ========================================================================== */
+
+@keyframes christmasOverlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.christmas-overlay-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  pointer-events: none;
+  z-index: 38;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.48s ease,
+    visibility 0.48s ease;
+}
+
+.christmas-overlay-canvas.is-active {
+  opacity: 1;
+  visibility: visible;
+  animation: christmasOverlayFadeIn 0.65s ease-out;
+}
+
+.christmas-overlay-canvas.is-disabled {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Theme-matched Festive Toast when clicking Santa Sleigh */
+@keyframes christmasToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -14px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+.christmas-toast {
+  position: fixed;
+  top: clamp(76px, 9vh, 92px);
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 42;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  max-width: min(440px, calc(100vw - 2rem));
+  padding: 0.72rem 1.15rem 0.72rem 0.78rem;
+  border-radius: 16px;
+  border: 1px solid rgba(249, 115, 22, 0.42);
+  background: linear-gradient(
+    135deg,
+    rgba(12, 19, 38, 0.92) 0%,
+    rgba(7, 11, 22, 0.95) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 20px 45px rgba(2, 6, 23, 0.62),
+    0 0 26px rgba(249, 115, 22, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  animation: christmasToastIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.christmas-toast::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #f97316 0%, #fbbf24 50%, #2563eb 100%);
+}
+
+:root[data-theme="light"] .christmas-toast {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(248, 250, 252, 0.97) 100%
+  );
+  border-color: rgba(234, 88, 12, 0.34);
+  box-shadow:
+    0 16px 36px rgba(15, 23, 42, 0.14),
+    0 0 20px rgba(234, 88, 12, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.christmas-toast-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 46%, #2563eb 100%);
+  box-shadow:
+    0 6px 14px rgba(249, 115, 22, 0.34),
+    0 3px 10px rgba(37, 99, 235, 0.24),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.christmas-toast-badge svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.christmas-toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.christmas-toast-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: linear-gradient(120deg, #ff7e29 0%, #fbbf24 55%, #f8fafc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="light"] .christmas-toast-title {
+  background: linear-gradient(120deg, #ea580c 0%, #d97706 50%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.christmas-toast-message {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+:root[data-theme="light"] .christmas-toast-message {
+  color: #475569;
+}
+
+@media (max-width: 640px) {
+  .christmas-toast {
+    top: 72px;
+    padding: 0.62rem 0.95rem 0.62rem 0.68rem;
+    gap: 0.7rem;
+  }
+
+  .christmas-toast-badge {
+    width: 32px;
+    height: 32px;
+  }
+
+  .christmas-toast-title {
+    font-size: 0.84rem;
+  }
+
+  .christmas-toast-message {
+    font-size: 0.74rem;
+  }
+}
