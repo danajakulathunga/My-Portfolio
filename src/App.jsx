@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./index.css";
 import "./styles/global.css";
 import "./styles/navbar.css";
@@ -175,10 +175,20 @@ function AppContent() {
       !resolveRouteTarget(window.location.pathname, window.location.hash)
         .isDeepLink,
   );
+  const [introRevealing, setIntroRevealing] = useState(false);
   const [christmasEnabled, setChristmasEnabled] = useState(true);
-  const isChristmasActive = !showIntro && christmasEnabled;
+  const christmasReady = !showIntro || introRevealing;
+  const isChristmasActive = christmasReady && christmasEnabled;
 
-  useEffect(() => {
+  const handleIntroRevealStart = useCallback(() => {
+    setIntroRevealing(true);
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+  }, []);
+
+  useLayoutEffect(() => {
     if (isChristmasActive) {
       document.documentElement.setAttribute("data-christmas", "active");
     } else {
@@ -227,15 +237,20 @@ function AppContent() {
     <Router>
       <RouteSyncController />
       <div className="app" onClick={makeImageClickable}>
-        {showIntro && <LandingIntro onComplete={() => setShowIntro(false)} />}
-        {!showIntro && <ChristmasOverlay enabled={christmasEnabled} />}
+        {showIntro && (
+          <LandingIntro
+            onRevealStart={handleIntroRevealStart}
+            onComplete={handleIntroComplete}
+          />
+        )}
+        {christmasReady && <ChristmasOverlay enabled={christmasEnabled} />}
         <FlowBackground />
         <CustomCursor />
         <CustomScrollbar />
         <Navbar
           christmasEnabled={christmasEnabled}
           onToggleChristmas={() => setChristmasEnabled((prev) => !prev)}
-          showChristmasToggle={!showIntro}
+          showChristmasToggle
         />
         <main>
           {mainSections}

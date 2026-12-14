@@ -866,19 +866,29 @@ function drawHeroSword(ctx, tipX, tipY, angle, length, alpha = 1) {
   ctx.restore();
 }
 
-function LandingIntro({ onComplete }) {
+function LandingIntro({ onComplete, onRevealStart }) {
   const { isDark } = useTheme();
   const isLight = !isDark;
   const overlayRef = useRef(null);
   const canvasRef = useRef(null);
   const completedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  const onRevealStartRef = useRef(onRevealStart);
   const [phaseClass, setPhaseClass] = useState("");
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  useEffect(() => {
+    onRevealStartRef.current = onRevealStart;
+  }, [onRevealStart]);
 
   const finishIntro = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
-    onComplete();
-  }, [onComplete]);
+    onCompleteRef.current?.();
+  }, []);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -1042,6 +1052,7 @@ function LandingIntro({ onComplete }) {
       ctx.drawImage(sceneCanvas, 0, 0, width, height);
       const fadeTimer = window.setTimeout(() => {
         setPhaseClass("is-fading");
+        onRevealStartRef.current?.();
       }, 950);
       const doneTimer = window.setTimeout(() => {
         finishIntro();
@@ -1311,6 +1322,7 @@ function LandingIntro({ onComplete }) {
         if (!shatterTriggered) {
           shatterTriggered = true;
           setPhaseClass("is-shattering");
+          onRevealStartRef.current?.();
         }
 
         const shatterElapsed = elapsed - SHATTER_START_SEC;
@@ -1499,6 +1511,7 @@ function LandingIntro({ onComplete }) {
 
 LandingIntro.propTypes = {
   onComplete: PropTypes.func.isRequired,
+  onRevealStart: PropTypes.func,
 };
 
 export default LandingIntro;
