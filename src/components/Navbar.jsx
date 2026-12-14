@@ -112,7 +112,68 @@ function Navbar({
             aria-label="Dhanaja V. — Back to top"
           >
             <span className="navbar-brand-first">Dhanaja</span>{" "}
-            <span className="navbar-brand-second">V.</span>
+            <span className="navbar-brand-second">
+              <span className="navbar-brand-v-wrap">
+                V
+                <span
+                  className={`navbar-santa-hat ${
+                    showChristmasToggle && christmasEnabled ? "is-visible" : ""
+                  }`}
+                  aria-hidden="true"
+                >
+                  <svg
+                    className="navbar-santa-hat-svg"
+                    viewBox="0 0 42 34"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="navbarSantaHatRed"
+                        x1="6"
+                        y1="6"
+                        x2="31"
+                        y2="25"
+                        gradientUnits="userSpaceOnUse"
+                      >
+                        <stop offset="0%" stopColor="#ef4444" />
+                        <stop offset="55%" stopColor="#dc2626" />
+                        <stop offset="100%" stopColor="#991b1b" />
+                      </linearGradient>
+                    </defs>
+                    {/* Red Santa Hat Body */}
+                    <path
+                      d="M6.5 23.5C7.2 14.2 13.5 6.8 21.8 6.5C27.8 6.3 32.8 10.6 35.2 16.4C31.2 14.8 28.4 16.3 26.8 19.6L26.2 23.5H6.5Z"
+                      fill="url(#navbarSantaHatRed)"
+                    />
+                    {/* Subtle Soft Highlight */}
+                    <path
+                      d="M11 20.5C12.2 14.2 16.3 9.7 21.4 9.2"
+                      stroke="rgba(255, 255, 255, 0.28)"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                    {/* Fluffy White Fur Brim */}
+                    <path
+                      d="M5.5 22.8C4.1 22.8 3 24 3 25.4C3 26.9 4.2 28 5.7 28H26.8C28.3 28 29.5 26.9 29.5 25.4C29.5 24 28.4 22.8 27 22.8C25.8 21.9 24.1 22.1 23 22.9C21.6 21.8 19.4 21.8 18 22.9C16.6 21.8 14.4 21.8 13 22.9C11.7 21.9 9.8 21.9 8.5 22.9C7.6 22.6 6.5 22.6 5.5 22.8Z"
+                      fill="#f8fafc"
+                      stroke="#cbd5e1"
+                      strokeWidth="0.7"
+                    />
+                    {/* Fluffy Pom-Pom */}
+                    <circle
+                      cx="35.6"
+                      cy="17.8"
+                      r="3.9"
+                      fill="#f8fafc"
+                      stroke="#cbd5e1"
+                      strokeWidth="0.75"
+                    />
+                  </svg>
+                </span>
+              </span>
+              .
+            </span>
           </button>
         </div>
 

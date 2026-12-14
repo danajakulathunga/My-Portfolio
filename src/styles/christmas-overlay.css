@@ -18,7 +18,7 @@
   height: 100dvh;
   display: block;
   pointer-events: none;
-  z-index: 38;
+  z-index: 46;
   opacity: 0;
   visibility: hidden;
   transition:
@@ -54,7 +54,7 @@
   top: clamp(76px, 9vh, 92px);
   left: 50%;
   transform: translate3d(-50%, 0, 0);
-  z-index: 42;
+  z-index: 48;
   pointer-events: none;
   display: inline-flex;
   align-items: center;
