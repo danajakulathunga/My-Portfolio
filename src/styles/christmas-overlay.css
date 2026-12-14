@@ -16,9 +16,13 @@
   inset: 0;
   width: 100vw;
   height: 100dvh;
+  height: 100lvh;
   display: block;
   pointer-events: none;
   z-index: 46;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  contain: layout style paint;
   opacity: 0;
   visibility: hidden;
   transition:
@@ -29,7 +33,7 @@
 .christmas-overlay-canvas.is-active {
   opacity: 1;
   visibility: visible;
-  animation: christmasOverlayFadeIn 0.65s ease-out;
+  animation: christmasOverlayFadeIn 0.12s ease-out;
 }
 
 .christmas-overlay-canvas.is-disabled {

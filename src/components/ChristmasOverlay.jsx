@@ -301,9 +301,8 @@ function drawGiftBox(ctx, gift) {
   ctx.rotate(gift.rot);
 
   const half = gift.size * 0.5;
-  ctx.shadowColor = "rgba(2, 6, 23, 0.35)";
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = "rgba(2, 6, 23, 0.22)";
+  ctx.fillRect(-half + 1.5, -half + 2, gift.size, gift.size);
 
   ctx.fillStyle = gift.boxColor;
   if (typeof ctx.roundRect === "function") {
@@ -313,9 +312,6 @@ function drawGiftBox(ctx, gift) {
   } else {
     ctx.fillRect(-half, -half, gift.size, gift.size);
   }
-
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
 
   const ribbonW = Math.max(2, gift.size * 0.2);
   ctx.fillStyle = gift.ribbonColor;
@@ -344,14 +340,14 @@ function drawSantaSleigh(
   ctx.save();
   ctx.scale(scale, scale);
 
-  // Subtle shadow/glow halo for readability against both Dark & Light backgrounds
+  // Original soft shadow/glow halo on hover/drag (and desktop idle), without solid shapes or mobile scroll overhead
   if (isDragging || isHovered) {
     ctx.shadowColor = isLight
       ? "rgba(234, 88, 12, 0.52)"
       : "rgba(251, 191, 36, 0.58)";
     ctx.shadowBlur = isDragging ? 22 : 16;
     ctx.shadowOffsetY = 2;
-  } else {
+  } else if (typeof window !== "undefined" && window.innerWidth > 768) {
     ctx.shadowColor = isLight
       ? "rgba(15, 23, 42, 0.24)"
       : "rgba(251, 191, 36, 0.22)";
@@ -626,18 +622,26 @@ function ChristmasOverlay({ enabled = true }) {
       buildSnowGlowSprite(snowGlowSprite, isLight);
       buildCrystalSprite(crystalSprite, isLight);
     };
+    rebuildSprites();
 
     const createFlake = (initialStagger = true) => {
       const roll = Math.random();
       const layer = roll < 0.52 ? 0 : roll < 0.86 ? 1 : 2;
-      const staggerSpan = reduceMotion
-        ? 90
-        : Math.min(Math.max(height * 0.78, 320), 620);
+      let startY = -14 - Math.random() * 44;
+      if (initialStagger) {
+        const wave = Math.random();
+        if (wave < 0.4) {
+          // Lead wave right above the very top edge so flakes enter from top immediately
+          startY = -2 - Math.random() * 24;
+        } else if (wave < 0.76) {
+          startY = -26 - Math.random() * 115;
+        } else {
+          startY = -140 - Math.random() * (reduceMotion ? 50 : 190);
+        }
+      }
       return {
         x: Math.random() * width,
-        y: initialStagger
-          ? -12 - Math.pow(Math.random(), 1.25) * staggerSpan
-          : -18 - Math.random() * 44,
+        y: startY,
         layer,
         size:
           layer === 0
@@ -675,7 +679,10 @@ function ChristmasOverlay({ enabled = true }) {
 
     const flakes = [];
     const syncFlakeCount = () => {
-      const targetCount = clamp(Math.floor((width * height) / 16500), 42, 115);
+      const targetCount =
+        width <= 768
+          ? clamp(Math.floor((width * height) / 17500), 34, 65)
+          : clamp(Math.floor((width * height) / 16500), 42, 115);
       while (flakes.length < targetCount) {
         flakes.push(createFlake(true));
       }
@@ -684,16 +691,30 @@ function ChristmasOverlay({ enabled = true }) {
       }
     };
 
+    let hasInitializedCanvas = false;
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const nextW = window.innerWidth;
+      const nextH = canvas.clientHeight || window.innerHeight;
+      // Ignore small mobile URL-bar height changes during scroll so animation never stutters or resets
+      if (
+        hasInitializedCanvas &&
+        nextW === width &&
+        Math.abs(nextH - height) < 130
+      ) {
+        return;
+      }
+      hasInitializedCanvas = true;
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        nextW <= 768 ? 1.5 : 2,
+      );
+      width = nextW;
+      height = nextH;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      rebuildSprites();
       syncFlakeCount();
     };
 
@@ -701,7 +722,7 @@ function ChristmasOverlay({ enabled = true }) {
     let patternIdx = 0;
     const sleigh = {
       active: false,
-      cooldown: 0.85,
+      cooldown: 0.25,
       progress: 0,
       duration: 9.5,
       pattern: FLIGHT_PATTERNS[0],
@@ -900,19 +921,27 @@ function ChristmasOverlay({ enabled = true }) {
       );
     };
 
-    const handleTouchStart = (e) => {
-      const touch = e.touches?.[0];
-      if (!touch) return;
-      if (hasBlockingOverlayOrUi(e.target)) return;
-      if (isPointOnSleigh(touch.clientX, touch.clientY, true) && e.cancelable) {
-        e.preventDefault();
-      }
-    };
-
     const handleTouchMove = (e) => {
       if (drag.active && e.cancelable) {
         e.preventDefault();
       }
+    };
+
+    let activeTouchLock = false;
+    const attachTouchDragLock = () => {
+      if (activeTouchLock) return;
+      activeTouchLock = true;
+      window.addEventListener("touchmove", handleTouchMove, {
+        passive: false,
+        capture: true,
+      });
+    };
+    const detachTouchDragLock = () => {
+      if (!activeTouchLock) return;
+      activeTouchLock = false;
+      window.removeEventListener("touchmove", handleTouchMove, {
+        capture: true,
+      });
     };
 
     const handlePointerDown = (e) => {
@@ -921,7 +950,11 @@ function ChristmasOverlay({ enabled = true }) {
       if (hasBlockingOverlayOrUi(e.target)) return;
       if (!isPointOnSleigh(e.clientX, e.clientY, isTouch)) return;
 
-      e.preventDefault();
+      if (!isTouch) {
+        e.preventDefault();
+      } else {
+        attachTouchDragLock();
+      }
       drag.active = true;
       drag.moved = false;
       drag.startX = e.clientX;
@@ -1002,6 +1035,7 @@ function ChristmasOverlay({ enabled = true }) {
     };
 
     const finishDrag = (e) => {
+      detachTouchDragLock();
       if (e?.pointerType === "touch") {
         pointer.active = false;
         pointer.vx = 0;
@@ -1160,13 +1194,14 @@ function ChristmasOverlay({ enabled = true }) {
         if (f.x > width + 24) f.x = -20;
         if (f.x < -24) f.x = width + 20;
 
-        ctx.save();
         ctx.globalAlpha = f.alpha;
 
         if (f.layer === 2) {
+          ctx.save();
           ctx.translate(f.x, f.y);
           ctx.rotate(f.rot);
           ctx.drawImage(crystalSprite, -f.size, -f.size, f.size * 2, f.size * 2);
+          ctx.restore();
         } else {
           ctx.drawImage(
             snowGlowSprite,
@@ -1176,8 +1211,8 @@ function ChristmasOverlay({ enabled = true }) {
             f.size * 2,
           );
         }
-        ctx.restore();
       }
+      ctx.globalAlpha = 1;
 
       // 2. Dropped Gift Boxes from Santa click
       for (let i = gifts.length - 1; i >= 0; i -= 1) {
@@ -1196,7 +1231,7 @@ function ChristmasOverlay({ enabled = true }) {
         drawGiftBox(ctx, g);
       }
 
-      // 3. Magic Stardust Trail behind Santa's sleigh
+      // 3. Magic Stardust Trail behind Santa's sleigh (zero shadowBlur for smooth mobile FPS)
       for (let i = sparkles.length - 1; i >= 0; i -= 1) {
         const sp = sparkles[i];
         sp.x += sp.vx * dt;
@@ -1206,16 +1241,19 @@ function ChristmasOverlay({ enabled = true }) {
           sparkles.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.globalAlpha = clamp(sp.life, 0, 1) * (isLight ? 0.72 : 0.85);
+        const alpha = clamp(sp.life, 0, 1) * (isLight ? 0.72 : 0.85);
+        const r = sp.size * (0.4 + sp.life * 0.6);
         ctx.fillStyle = sp.color;
-        ctx.shadowColor = sp.color;
-        ctx.shadowBlur = isLight ? 4 : 7;
+        ctx.globalAlpha = alpha * 0.3;
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.size * (0.4 + sp.life * 0.6), 0, Math.PI * 2);
+        ctx.arc(sp.x, sp.y, r * 2.1, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+        ctx.fill();
       }
+      ctx.globalAlpha = 1;
 
       // 4. Santa Claus & Reindeer Sleigh flying across or dragged across the screen
       if (!reduceMotion) {
@@ -1344,18 +1382,16 @@ function ChristmasOverlay({ enabled = true }) {
 
     resize();
     window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener("touchstart", handleTouchStart, {
-      passive: false,
-      capture: true,
-    });
-    window.addEventListener("touchmove", handleTouchMove, {
-      passive: false,
-      capture: true,
-    });
     window.addEventListener("pointerdown", handlePointerDown, true);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerup", finishDrag, true);
-    window.addEventListener("pointercancel", finishDrag, true);
+    window.addEventListener("pointerup", finishDrag, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("pointercancel", finishDrag, {
+      capture: true,
+      passive: true,
+    });
     window.addEventListener("click", handleClickCapture, true);
     window.addEventListener("blur", handlePointerLeave);
     document.addEventListener("pointerleave", handlePointerLeave);
@@ -1367,14 +1403,9 @@ function ChristmasOverlay({ enabled = true }) {
 
     return () => {
       if (animationId) cancelAnimationFrame(animationId);
+      detachTouchDragLock();
       document.documentElement.removeAttribute("data-santa-dragging");
       window.removeEventListener("resize", resize);
-      window.removeEventListener("touchstart", handleTouchStart, {
-        capture: true,
-      });
-      window.removeEventListener("touchmove", handleTouchMove, {
-        capture: true,
-      });
       window.removeEventListener("pointerdown", handlePointerDown, true);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", finishDrag, true);
