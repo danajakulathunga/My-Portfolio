@@ -538,11 +538,21 @@
    Responsive Breakpoints
    ========================================================================== */
 
+@media (hover: none) and (pointer: coarse) and (orientation: portrait),
+  (max-aspect-ratio: 4/5) {
+  .hero-section {
+    min-height: auto;
+    padding-top: calc(72px + clamp(1.75rem, 4vw, 3rem));
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+}
+
 @media (max-width: 880px) {
   .hero-section {
+    min-height: auto;
     margin-top: -64px;
-    padding-top: calc(64px + 2.75rem);
-    padding-bottom: 4rem;
+    padding-top: calc(64px + 1.5rem);
+    padding-bottom: 2.75rem;
   }
 
   .hero-section .hero-container {
