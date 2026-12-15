@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import "../styles/christmas-overlay.css";
 
@@ -693,27 +694,25 @@ function ChristmasOverlay({ enabled = true }) {
 
     let hasInitializedCanvas = false;
     const resize = () => {
-      const nextW = window.innerWidth;
+      const nextW = canvas.clientWidth || window.innerWidth;
       const nextH = canvas.clientHeight || window.innerHeight;
       // Ignore small mobile URL-bar height changes during scroll so animation never stutters or resets
       if (
         hasInitializedCanvas &&
         nextW === width &&
-        Math.abs(nextH - height) < 130
+        Math.abs(nextH - height) < 140
       ) {
         return;
       }
       hasInitializedCanvas = true;
       const dpr = Math.min(
         window.devicePixelRatio || 1,
-        nextW <= 768 ? 1.5 : 2,
+        nextW <= 768 ? 1.25 : 2,
       );
       width = nextW;
       height = nextH;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       syncFlakeCount();
     };
@@ -1094,7 +1093,7 @@ function ChristmasOverlay({ enabled = true }) {
     };
 
     const drawFrame = (now) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const dt = Math.min(Math.max(0, (now - lastTime) / 1000), 0.25);
       lastTime = now;
       elapsedTotal += dt;
 
@@ -1380,8 +1379,21 @@ function ChristmasOverlay({ enabled = true }) {
       }
     };
 
+    const handleScrollTick = () => {
+      if (document.hidden) return;
+      const now = performance.now();
+      if (now - lastTime >= 24) {
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+        drawFrame(now);
+      }
+    };
+
     resize();
     window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener("scroll", handleScrollTick, { passive: true });
     window.addEventListener("pointerdown", handlePointerDown, true);
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", finishDrag, {
@@ -1406,6 +1418,7 @@ function ChristmasOverlay({ enabled = true }) {
       detachTouchDragLock();
       document.documentElement.removeAttribute("data-santa-dragging");
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", handleScrollTick);
       window.removeEventListener("pointerdown", handlePointerDown, true);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", finishDrag, true);
@@ -1418,7 +1431,7 @@ function ChristmasOverlay({ enabled = true }) {
     };
   }, [enabled, showFestiveToast]);
 
-  return (
+  const overlayContent = (
     <>
       <canvas
         ref={canvasRef}
@@ -1458,6 +1471,12 @@ function ChristmasOverlay({ enabled = true }) {
       )}
     </>
   );
+
+  if (typeof document === "undefined") {
+    return overlayContent;
+  }
+
+  return createPortal(overlayContent, document.body);
 }
 
 ChristmasOverlay.propTypes = {
