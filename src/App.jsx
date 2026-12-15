@@ -31,6 +31,7 @@ import CustomCursor from "./components/CustomCursor.jsx";
 import CustomScrollbar from "./components/CustomScrollbar.jsx";
 import FlowBackground from "./components/FlowBackground.jsx";
 import ChristmasOverlay from "./components/ChristmasOverlay.jsx";
+import { IS_CHRISTMAS_SEASON_ENABLED } from "./config/christmasFeature";
 import Home from "./sections/Home.jsx";
 import About from "./sections/About.jsx";
 import Projects from "./sections/Projects.jsx";
@@ -176,8 +177,11 @@ function AppContent() {
         .isDeepLink,
   );
   const [introRevealing, setIntroRevealing] = useState(false);
-  const [christmasEnabled, setChristmasEnabled] = useState(true);
-  const christmasReady = !showIntro || introRevealing;
+  const [christmasEnabled, setChristmasEnabled] = useState(
+    IS_CHRISTMAS_SEASON_ENABLED,
+  );
+  const christmasReady =
+    IS_CHRISTMAS_SEASON_ENABLED && (!showIntro || introRevealing);
   const isChristmasActive = christmasReady && christmasEnabled;
 
   const handleIntroRevealStart = useCallback(() => {
@@ -239,18 +243,22 @@ function AppContent() {
       <div className="app" onClick={makeImageClickable}>
         {showIntro && (
           <LandingIntro
-            onRevealStart={handleIntroRevealStart}
+            onRevealStart={
+              IS_CHRISTMAS_SEASON_ENABLED ? handleIntroRevealStart : undefined
+            }
             onComplete={handleIntroComplete}
           />
         )}
-        {christmasReady && <ChristmasOverlay enabled={christmasEnabled} />}
+        {IS_CHRISTMAS_SEASON_ENABLED && christmasReady && (
+          <ChristmasOverlay enabled={christmasEnabled} />
+        )}
         <FlowBackground />
         <CustomCursor />
         <CustomScrollbar />
         <Navbar
           christmasEnabled={christmasEnabled}
           onToggleChristmas={() => setChristmasEnabled((prev) => !prev)}
-          showChristmasToggle
+          showChristmasToggle={IS_CHRISTMAS_SEASON_ENABLED}
         />
         <main>
           {mainSections}

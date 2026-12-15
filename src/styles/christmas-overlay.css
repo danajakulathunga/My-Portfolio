@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Christmas Season Overlay — Snowfall, Interactive Santa Sleigh & Toast
+   Christmas Season Overlay — Snowfall, Interactive Santa Sleigh & Greeting Card
    ========================================================================== */
 
 @keyframes christmasOverlayFadeIn {
@@ -37,11 +37,11 @@
   visibility: hidden;
 }
 
-/* Theme-matched Festive Toast when clicking Santa Sleigh */
+/* Layered Festive Greeting / Gift Card Toast when clicking Santa Sleigh */
 @keyframes christmasToastIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, -14px, 0) scale(0.95);
+    transform: translate3d(0, -16px, 0) scale(0.93);
   }
   100% {
     opacity: 1;
@@ -51,92 +51,131 @@
 
 .christmas-toast {
   position: fixed;
-  top: clamp(76px, 9vh, 92px);
+  top: clamp(78px, 9.5vh, 96px);
   left: 0;
   right: 0;
   margin-inline: auto;
   width: fit-content;
-  max-width: min(440px, calc(100vw - 1.5rem));
-  transform: translate3d(0, 0, 0);
+  max-width: min(468px, calc(100vw - 2.25rem));
   z-index: 48;
   pointer-events: none;
+  padding-left: 14px;
+  padding-right: 8px;
+  padding-bottom: 6px;
+  animation: christmasToastIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.christmas-toast-stack {
+  position: relative;
+  display: block;
+}
+
+/* Offset red festive backing card matching greeting card design */
+.christmas-toast-backcard {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #dc2626 0%, #ea580c 52%, #991b1b 100%);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  transform: rotate(1.9deg) translate3d(5px, 5px, 0);
+  box-shadow:
+    0 16px 34px rgba(2, 6, 23, 0.55),
+    0 0 22px rgba(220, 38, 38, 0.24);
+}
+
+:root[data-theme="light"] .christmas-toast-backcard {
+  box-shadow:
+    0 14px 28px rgba(15, 23, 42, 0.16),
+    0 0 18px rgba(220, 38, 38, 0.18);
+}
+
+/* Main tilted greeting card */
+.christmas-toast-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 0.72rem 1.15rem 0.72rem 0.78rem;
+  min-height: 68px;
+  padding: 0.85rem 1.3rem 0.85rem 3.25rem;
   border-radius: 16px;
-  border: 1px solid rgba(249, 115, 22, 0.42);
-  background: linear-gradient(
-    135deg,
-    rgba(12, 19, 38, 0.92) 0%,
-    rgba(7, 11, 22, 0.95) 100%
-  );
+  transform: rotate(-1.1deg);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(
+      135deg,
+      rgba(14, 23, 45, 0.96) 0%,
+      rgba(7, 11, 23, 0.98) 100%
+    );
+  background-size: 16px 16px, 100% 100%;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow:
-    0 20px 45px rgba(2, 6, 23, 0.62),
-    0 0 26px rgba(249, 115, 22, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-  animation: christmasToastIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    0 18px 40px rgba(2, 6, 23, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: visible;
 }
 
-.christmas-toast::before {
+.christmas-toast-card::after {
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
+  left: 1.5rem;
+  right: 1rem;
   height: 2px;
-  background: linear-gradient(90deg, #f97316 0%, #fbbf24 50%, #2563eb 100%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626 0%, #f97316 38%, #fbbf24 72%, #2563eb 100%);
+  opacity: 0.88;
 }
 
-:root[data-theme="light"] .christmas-toast {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(248, 250, 252, 0.97) 100%
-  );
-  border-color: rgba(234, 88, 12, 0.34);
+:root[data-theme="light"] .christmas-toast-card {
+  background:
+    radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(
+      135deg,
+      #ffffff 0%,
+      #fff7ed 58%,
+      #eff6ff 100%
+    );
+  background-size: 16px 16px, 100% 100%;
+  border-color: rgba(220, 38, 38, 0.25);
   box-shadow:
-    0 16px 36px rgba(15, 23, 42, 0.14),
-    0 0 20px rgba(234, 88, 12, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 16px 34px rgba(15, 23, 42, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-.christmas-toast-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 46%, #2563eb 100%);
-  box-shadow:
-    0 6px 14px rgba(249, 115, 22, 0.34),
-    0 3px 10px rgba(37, 99, 235, 0.24),
-    inset 0 1px 1px rgba(255, 255, 255, 0.35);
+/* Crossed Candy Canes + Pine Sprigs + Crimson Ribbon Bow on left edge */
+.christmas-toast-emblem {
+  position: absolute;
+  left: -25px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 72px;
+  height: 78px;
+  z-index: 2;
+  filter: drop-shadow(0 6px 12px rgba(2, 6, 23, 0.55));
 }
 
-.christmas-toast-badge svg {
-  width: 18px;
-  height: 18px;
+:root[data-theme="light"] .christmas-toast-emblem {
+  filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.25));
+}
+
+.christmas-toast-emblem svg {
+  width: 100%;
+  height: 100%;
   display: block;
 }
 
 .christmas-toast-body {
   display: flex;
   flex-direction: column;
-  gap: 0.14rem;
+  gap: 0.18rem;
   min-width: 0;
 }
 
 .christmas-toast-title {
   margin: 0;
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 0.92rem;
+  font-weight: 800;
   letter-spacing: -0.01em;
   background: linear-gradient(120deg, #ff7e29 0%, #fbbf24 55%, #f8fafc 100%);
   -webkit-background-clip: text;
@@ -145,7 +184,7 @@
 }
 
 :root[data-theme="light"] .christmas-toast-title {
-  background: linear-gradient(120deg, #ea580c 0%, #d97706 50%, #1d4ed8 100%);
+  background: linear-gradient(120deg, #dc2626 0%, #ea580c 48%, #1d4ed8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -153,32 +192,70 @@
 
 .christmas-toast-message {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: #cbd5e1;
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: #e2e8f0;
 }
 
 :root[data-theme="light"] .christmas-toast-message {
-  color: #475569;
+  color: #334155;
 }
 
 @media (max-width: 640px) {
   .christmas-toast {
-    top: 72px;
-    padding: 0.62rem 0.95rem 0.62rem 0.68rem;
-    gap: 0.7rem;
+    top: 74px;
+    max-width: calc(100vw - 1.5rem);
+    padding-left: 22px;
+    padding-right: 6px;
   }
 
-  .christmas-toast-badge {
-    width: 32px;
-    height: 32px;
+  .christmas-toast-card {
+    min-height: 60px;
+    padding: 0.72rem 1rem 0.72rem 2.75rem;
+    border-radius: 14px;
+  }
+
+  .christmas-toast-backcard {
+    border-radius: 14px;
+    transform: rotate(1.6deg) translate3d(4px, 4px, 0);
+  }
+
+  .christmas-toast-emblem {
+    left: -21px;
+    width: 60px;
+    height: 66px;
   }
 
   .christmas-toast-title {
-    font-size: 0.84rem;
+    font-size: 0.85rem;
   }
 
   .christmas-toast-message {
     font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .christmas-toast {
+    max-width: calc(100vw - 1.15rem);
+    padding-left: 20px;
+  }
+
+  .christmas-toast-card {
+    padding: 0.64rem 0.85rem 0.64rem 2.45rem;
+  }
+
+  .christmas-toast-emblem {
+    left: -19px;
+    width: 54px;
+    height: 60px;
+  }
+
+  .christmas-toast-title {
+    font-size: 0.81rem;
+  }
+
+  .christmas-toast-message {
+    font-size: 0.71rem;
   }
 }

@@ -1448,24 +1448,144 @@ function ChristmasOverlay({ enabled = true }) {
           role="status"
           aria-live="polite"
         >
-          <span className="christmas-toast-badge" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="8" width="18" height="4" rx="1" />
-              <path d="M12 8v13" />
-              <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
-              <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
-            </svg>
-          </span>
-          <div className="christmas-toast-body">
-            <p className="christmas-toast-title">{toast.title}</p>
-            <p className="christmas-toast-message">{toast.message}</p>
+          <div className="christmas-toast-stack">
+            <span className="christmas-toast-backcard" aria-hidden="true" />
+            <div className="christmas-toast-card">
+              <span className="christmas-toast-emblem" aria-hidden="true">
+                <svg
+                  viewBox="-8 0 82 88"
+                  overflow="visible"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <defs>
+                    <pattern
+                      id="candyStripeA"
+                      width="10"
+                      height="10"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform="rotate(35)"
+                    >
+                      <rect width="10" height="10" fill="#ffffff" />
+                      <rect width="5" height="10" fill="#dc2626" />
+                    </pattern>
+                    <pattern
+                      id="candyStripeB"
+                      width="10"
+                      height="10"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform="rotate(-35)"
+                    >
+                      <rect width="10" height="10" fill="#ffffff" />
+                      <rect width="5" height="10" fill="#ef4444" />
+                    </pattern>
+                    <linearGradient
+                      id="festiveBowGrad"
+                      x1="12"
+                      y1="32"
+                      x2="54"
+                      y2="66"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor="#ef4444" />
+                      <stop offset="52%" stopColor="#dc2626" />
+                      <stop offset="100%" stopColor="#991b1b" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Left tilted candy cane */}
+                  <g transform="rotate(-16 32 45)">
+                    <path
+                      d="M27 77V24C27 15 21 10 15 10C9.5 10 6 14 6 20"
+                      stroke="url(#candyStripeA)"
+                      strokeWidth="7.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M25.5 76V24C25.5 16.2 20.5 11.8 15.2 11.8"
+                      stroke="rgba(255,255,255,0.42)"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                  </g>
+
+                  {/* Right candy cane */}
+                  <g transform="rotate(8 36 45)">
+                    <path
+                      d="M35 79V21C35 12.5 41.5 7 48.5 7C55 7 59.5 11.5 59.5 18.5"
+                      stroke="url(#candyStripeB)"
+                      strokeWidth="7.6"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M33.6 78V21C33.6 14 39.2 9 47.2 9"
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </g>
+
+                  {/* Evergreen pine sprigs */}
+                  <g strokeLinecap="round">
+                    <path
+                      d="M33 47L11 38M33 47L14 32M33 47L9 46M33 47L13 54"
+                      stroke="#15803d"
+                      strokeWidth="2.8"
+                    />
+                    <path
+                      d="M33 47L55 31M33 47L50 25M33 47L58 39M33 47L53 48"
+                      stroke="#16a34a"
+                      strokeWidth="2.8"
+                    />
+                    <path
+                      d="M33 47L23 26M33 47L39 24"
+                      stroke="#22c55e"
+                      strokeWidth="2.4"
+                    />
+                    <path
+                      d="M33 47L13 40M33 47L52 33M33 47L24 29M33 47L39 27"
+                      stroke="#4ade80"
+                      strokeWidth="1.1"
+                    />
+                  </g>
+
+                  {/* Festive crimson bow */}
+                  <path
+                    d="M33 48L22 65L28 63L32 67L33 48Z"
+                    fill="#991b1b"
+                  />
+                  <path
+                    d="M33 48L44 65L38 63L34 67L33 48Z"
+                    fill="#b91c1c"
+                  />
+                  <path
+                    d="M33 46C25 36 14 37 15 47C16 56 26 55 33 48Z"
+                    fill="url(#festiveBowGrad)"
+                    stroke="#fca5a5"
+                    strokeWidth="0.6"
+                  />
+                  <path
+                    d="M33 46C41 36 52 37 51 47C50 56 40 55 33 48Z"
+                    fill="url(#festiveBowGrad)"
+                    stroke="#fca5a5"
+                    strokeWidth="0.6"
+                  />
+                  <circle
+                    cx="33"
+                    cy="47"
+                    r="4.5"
+                    fill="#dc2626"
+                    stroke="#fbbf24"
+                    strokeWidth="1.2"
+                  />
+                </svg>
+              </span>
+
+              <div className="christmas-toast-body">
+                <p className="christmas-toast-title">{toast.title}</p>
+                <p className="christmas-toast-message">{toast.message}</p>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -33,11 +33,35 @@ npm run preview  # Preview production build
 npm run lint     # Run ESLint checks
 ```
 
+## 🎄 Seasonal Christmas Feature Toggle
+
+All seasonal Christmas effects (Landing intro Santa hat drop, Navbar Santa hat & **Festive** toggle button, snowfall with pointer scatter, interactive Santa & reindeer sleigh, festive greeting card, and background glow dimming) can be turned **ON** or **OFF** globally in one place before building/deploying.
+
+### Option 1 — Via PowerShell / Terminal
+
+```powershell
+npm run christmas:off      # Disable all Christmas features after the season
+npm run christmas:on       # Re-enable all Christmas features next season
+npm run christmas:status   # Check whether the feature is currently ON or OFF
+```
+
+### Option 2 — Directly in Code
+
+Open `src/config/christmasFeature.js` and change `"on"` to `"off"` (case-insensitive) and save:
+
+```js
+export const CHRISTMAS_FEATURE = "on"; // Change to "off" to disable
+```
+
+> Rebuild/restart (`npm run dev` or `npm run build`) and commit/push when deploying so the updated setting takes effect in production.
+
 ## 📁 Project Structure
 
 ```text
+scripts/          # CLI helpers (christmas-toggle.mjs)
 src/
-├── components/   # Navbar, LandingIntro, FlowBackground, CustomCursor, Viewers, Footer
+├── components/   # Navbar, LandingIntro, ChristmasOverlay, FlowBackground, CustomCursor, Viewers, Footer
+├── config/       # Seasonal feature switches (christmasFeature.js)
 ├── sections/     # Home, About, Projects, Achievements, Experience, Contact
 ├── pages/        # ProjectScreenshots gallery & custom video player
 ├── context/      # ThemeContext & ImageViewerContext

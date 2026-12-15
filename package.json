@@ -10,7 +10,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "christmas:on": "node scripts/christmas-toggle.mjs on",
+    "christmas:off": "node scripts/christmas-toggle.mjs off",
+    "christmas:status": "node scripts/christmas-toggle.mjs status"
   },
   "dependencies": {
     "@emailjs/browser": "^5.0.3",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useTheme } from "../context/ThemeContext";
+import { IS_CHRISTMAS_SEASON_ENABLED } from "../config/christmasFeature";
 import homeImgSrc from "../assets/home_img.webp?inline";
 
 const sharedPortraitImg =
@@ -20,11 +21,13 @@ const FULL_NAME = `${FIRST_NAME}${SECOND_NAME}`;
 const ASSEMBLY_END_SEC = 2.9;
 const TYPE_START_SEC = ASSEMBLY_END_SEC + 0.14;
 const CHAR_INTERVAL_SEC = 0.058;
-const TYPE_END_SEC = TYPE_START_SEC + FULL_NAME.length * CHAR_INTERVAL_SEC; // ~1.57s
-const HOLD_END_SEC = TYPE_END_SEC + 0.62; // ~2.19s
-const SLASH_END_SEC = HOLD_END_SEC + 0.34; // ~2.53s
-const SHATTER_START_SEC = HOLD_END_SEC + 0.3; // ~2.49s
-const MAX_DURATION_SEC = SHATTER_START_SEC + 1.55; // ~4.04s
+const TYPE_END_SEC = TYPE_START_SEC + FULL_NAME.length * CHAR_INTERVAL_SEC;
+const HAT_DROP_START_SEC = TYPE_END_SEC + 0.06;
+const HAT_DROP_DURATION_SEC = 0.52;
+const HOLD_END_SEC = TYPE_END_SEC + (IS_CHRISTMAS_SEASON_ENABLED ? 0.98 : 0.62);
+const SLASH_END_SEC = HOLD_END_SEC + 0.34;
+const SHATTER_START_SEC = HOLD_END_SEC + 0.3;
+const MAX_DURATION_SEC = SHATTER_START_SEC + 1.55;
 
 const FONT_FAMILY =
   'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif';
@@ -249,6 +252,7 @@ function getNameLayout(ctx, width, height) {
 
     const line1W = ctx.measureText(FIRST_NAME).width;
     const line2W = ctx.measureText(secondTrimmed).width;
+    const finalAWidth = ctx.measureText("a").width;
     const gap = fontSize * 1.14;
 
     return {
@@ -260,6 +264,9 @@ function getNameLayout(ctx, width, height) {
       line1Y: height * 0.5 - gap * 0.5,
       line2X: (width - line2W) * 0.5,
       line2Y: height * 0.5 + gap * 0.5,
+      finalAX: (width - line2W) * 0.5 + line2W - finalAWidth * 0.5,
+      finalATopY: height * 0.5 + gap * 0.5 - fontSize * 0.27,
+      finalAWidth,
       underlineY: height * 0.5 + gap * 0.5 + fontSize * 0.74,
       underlineMaxW: Math.min(280, Math.max(line1W, line2W) * 0.65),
     };
@@ -273,6 +280,7 @@ function getNameLayout(ctx, width, height) {
   const firstW = ctx.measureText(FIRST_NAME).width;
   const secondW = ctx.measureText(SECOND_NAME).width;
   const totalW = firstW + secondW;
+  const finalAWidth = ctx.measureText("a").width;
 
   return {
     stacked: false,
@@ -281,9 +289,102 @@ function getNameLayout(ctx, width, height) {
     totalW,
     startX: (width - totalW) * 0.5,
     centerY: height * 0.5,
+    finalAX: (width - totalW) * 0.5 + totalW - finalAWidth * 0.5,
+    finalATopY: height * 0.5 - fontSize * 0.27,
+    finalAWidth,
     underlineY: height * 0.5 + fontSize * 0.72,
     underlineMaxW: Math.min(380, totalW * 0.46),
   };
+}
+
+function drawLandingSantaHat(ctx, anchorX, anchorY, hatSize, progress, isLight) {
+  if (progress <= 0.01) return;
+
+  const t = clamp01(progress);
+  const dropDist = hatSize * 1.45;
+  let offsetY = 0;
+  let squashX = 1;
+  let squashY = 1;
+  let tilt = 0.24;
+
+  if (t < 0.65) {
+    const u = t / 0.65;
+    offsetY = -dropDist * (1 - u * u);
+    tilt = 0.14 + 0.14 * u;
+  } else if (t < 0.86) {
+    const u = (t - 0.65) / 0.21;
+    offsetY = -Math.sin(u * Math.PI) * hatSize * 0.16;
+    const impact = Math.sin(u * Math.PI);
+    squashX = 1 + impact * 0.08;
+    squashY = 1 - impact * 0.1;
+    tilt = 0.28 - u * 0.04;
+  }
+
+  const alpha = clamp01(t / 0.18);
+  const s = hatSize / 34;
+
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(anchorX, anchorY + offsetY);
+  ctx.rotate(tilt);
+  ctx.scale(s * squashX, s * squashY);
+
+  ctx.shadowColor = isLight
+    ? "rgba(15, 23, 42, 0.26)"
+    : "rgba(2, 6, 23, 0.6)";
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+
+  // Red plush Santa hat cap centered at brim (0, 0)
+  const capGrad = ctx.createLinearGradient(-12, -24, 15, 0);
+  capGrad.addColorStop(0, "#ef4444");
+  capGrad.addColorStop(0.55, "#dc2626");
+  capGrad.addColorStop(1, "#991b1b");
+  ctx.fillStyle = capGrad;
+  ctx.beginPath();
+  ctx.moveTo(-13.5, -2);
+  ctx.bezierCurveTo(-12.5, -13, -5.5, -22.5, 4.5, -22.5);
+  ctx.bezierCurveTo(11.5, -22.5, 16.5, -17.5, 19.5, -10.5);
+  ctx.bezierCurveTo(15, -12, 11.5, -10, 9.8, -6);
+  ctx.lineTo(9.2, -2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Warm soft highlight along cap curve
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-8.5, -5.5);
+  ctx.quadraticCurveTo(-5, -15.5, 4, -18.5);
+  ctx.stroke();
+
+  // Fluffy scalloped white fur brim sitting cleanly on "a"
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = isLight ? "#cbd5e1" : "rgba(203, 213, 225, 0.55)";
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-14.5, -2.5);
+  ctx.bezierCurveTo(-16.5, -2.5, -17.2, 2.5, -14.2, 3);
+  ctx.lineTo(9.8, 3);
+  ctx.bezierCurveTo(12.8, 2.5, 12.2, -2.5, 9.8, -2.5);
+  ctx.quadraticCurveTo(6, -4.2, 2.8, -2.4);
+  ctx.quadraticCurveTo(-2, -4.4, -6.2, -2.4);
+  ctx.quadraticCurveTo(-10.5, -4.2, -14.5, -2.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Fluffy pom-pom on drooping tip
+  ctx.fillStyle = "#f8fafc";
+  ctx.beginPath();
+  ctx.arc(20.2, -9.2, 4.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function paintCenteredName(
@@ -291,7 +392,12 @@ function paintCenteredName(
   width,
   height,
   isLight,
-  { charCount = FULL_NAME.length, cursorAlpha = 0, sheenProgress = -1 } = {},
+  {
+    charCount = FULL_NAME.length,
+    cursorAlpha = 0,
+    sheenProgress = -1,
+    hatProgress = 0,
+  } = {},
 ) {
   const layout = getNameLayout(ctx, width, height);
   const visibleCount = Math.max(0, Math.min(FULL_NAME.length, charCount));
@@ -466,6 +572,19 @@ function paintCenteredName(
     ctx.moveTo(width * 0.5 - lineWidth * 0.5, lineY);
     ctx.lineTo(width * 0.5 + lineWidth * 0.5, lineY);
     ctx.stroke();
+  }
+
+  // Santa hat landing onto the final "a" of "Kulathunga" after name finishes typing
+  if (hatProgress > 0 && visibleCount === FULL_NAME.length) {
+    const hatSize = Math.max(26, layout.finalAWidth * 1.5);
+    drawLandingSantaHat(
+      ctx,
+      layout.finalAX,
+      layout.finalATopY,
+      hatSize,
+      hatProgress,
+      isLight,
+    );
   }
 
   ctx.restore();
@@ -1010,6 +1129,7 @@ function LandingIntro({ onComplete, onRevealStart }) {
         charCount: FULL_NAME.length,
         cursorAlpha: 0,
         sheenProgress: -1,
+        hatProgress: IS_CHRISTMAS_SEASON_ENABLED ? 1 : 0,
       });
 
       if (rebuildMesh) {
@@ -1066,6 +1186,7 @@ function LandingIntro({ onComplete, onRevealStart }) {
     }
 
     let sparksSpawned = false;
+    let hatBurstSpawned = false;
     let lastTime = performance.now();
     const startTime = lastTime;
     let rafId = null;
@@ -1296,10 +1417,26 @@ function LandingIntro({ onComplete, onRevealStart }) {
             ? clamp01((elapsed - (TYPE_END_SEC + 0.08)) / 0.45)
             : -1;
 
+        const hatProgress =
+          IS_CHRISTMAS_SEASON_ENABLED && elapsed >= HAT_DROP_START_SEC
+            ? clamp01((elapsed - HAT_DROP_START_SEC) / HAT_DROP_DURATION_SEC)
+            : 0;
+
+        if (
+          IS_CHRISTMAS_SEASON_ENABLED &&
+          !hatBurstSpawned &&
+          hatProgress >= 0.65
+        ) {
+          hatBurstSpawned = true;
+          const tempLayout = getNameLayout(ctx, width, height);
+          spawnSlashSparks(tempLayout.finalAX, tempLayout.finalATopY, 10, true);
+        }
+
         paintCenteredName(ctx, width, height, isLight, {
           charCount: typedChars,
           cursorAlpha,
           sheenProgress: sheenT,
+          hatProgress,
         });
       } else if (elapsed < SHATTER_START_SEC) {
         // Phase 2: Sword strike & glowing fracture cracks across full plate
